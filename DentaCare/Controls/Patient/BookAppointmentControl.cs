@@ -15,6 +15,7 @@ public class BookAppointmentControl : UserControl
 
     private Availability? _selectedSlot;
     private readonly List<Button> _slotButtons = [];
+    private bool _suppressEvents;
 
     public BookAppointmentControl(Action onBooked)
     {
@@ -60,7 +61,7 @@ public class BookAppointmentControl : UserControl
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = new Font("Segoe UI", 10F)
         };
-        _cmbDentist.SelectedIndexChanged += (_, _) => LoadSlots();
+        _cmbDentist.SelectedIndexChanged += (_, _) => { if (!_suppressEvents) LoadSlots(); };
 
         // Date picker
         var lblDate = new Label
@@ -80,7 +81,7 @@ public class BookAppointmentControl : UserControl
             MinDate = DateTime.Today,
             Font = new Font("Segoe UI", 10F)
         };
-        _dtpDate.ValueChanged += (_, _) => LoadSlots();
+        _dtpDate.ValueChanged += (_, _) => { if (!_suppressEvents) LoadSlots(); };
 
         // Available slots section
         var lblSlotsTitle = new Label
@@ -135,6 +136,13 @@ public class BookAppointmentControl : UserControl
             PlaceholderText = "e.g., Routine check-up, tooth pain, cleaning, braces consultation..."
         };
 
+        card.Resize += (_, _) =>
+        {
+            int innerWidth = Math.Max(300, card.ClientSize.Width - 56);
+            _slotFlow.Width = innerWidth;
+            _txtReason.Width = innerWidth;
+        };
+
         _lblMessage = new Label
         {
             Location = new Point(28, 490),
@@ -160,16 +168,24 @@ public class BookAppointmentControl : UserControl
 
     public void RefreshData()
     {
-        _lblMessage.Text = "";
-        _cmbDentist.Items.Clear();
-        var dentists = AppServices.Dentists.GetAllDentists();
-        foreach (var d in dentists)
-            _cmbDentist.Items.Add(d);
+        _suppressEvents = true;
+        try
+        {
+            _lblMessage.Text = "";
+            _cmbDentist.Items.Clear();
+            var dentists = AppServices.Dentists.GetAllDentists();
+            foreach (var d in dentists)
+                _cmbDentist.Items.Add(d);
 
-        if (_cmbDentist.Items.Count > 0)
-            _cmbDentist.SelectedIndex = 0;
+            if (_cmbDentist.Items.Count > 0)
+                _cmbDentist.SelectedIndex = 0;
 
-        _dtpDate.Value = DateTime.Today.AddDays(1);
+            _dtpDate.Value = DateTime.Today.AddDays(1);
+        }
+        finally
+        {
+            _suppressEvents = false;
+        }
         LoadSlots();
     }
 

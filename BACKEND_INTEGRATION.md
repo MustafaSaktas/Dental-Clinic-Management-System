@@ -1,6 +1,6 @@
 # Backend Integration Guide (SQLite)
 
-The entire **DentaCare** WinForms frontend talks **only** to the 6 interfaces in `DentaCare/Services/Interfaces/IServices.cs`.
+The entire **DentaCare** WinForms frontend talks **only** to the 6 interfaces in `DentaCare/Services/Interfaces/` (`IAuthService.cs`, `IDentistService.cs`, `IAvailabilityService.cs`, `IAppointmentService.cs`, `ITreatmentService.cs`, `IReportService.cs`).
 Currently, `Program.cs` registers in-memory mock implementations so the UI can be run and tested immediately.
 
 ## How to Plug In the Real SQLite Backend
@@ -21,7 +21,7 @@ Currently, `Program.cs` registers in-memory mock implementations so the UI can b
      - `AppointmentRepository`
      - `TreatmentRepository`
 4. **Services (`Services/`):**
-   - Implement the 6 interfaces defined in `Services/Interfaces/IServices.cs`:
+   - Implement the 6 interfaces in `Services/Interfaces/`:
      - `IAuthService` (with real password hashing, e.g., PBKDF2 / BCrypt)
      - `IDentistService`
      - `IAvailabilityService` (overlap validation)

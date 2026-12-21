@@ -28,7 +28,7 @@ public class ReportsControl : UserControl
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         // Top action bar with Export button
-        var actionBar = new Panel { Dock = DockStyle.Fill };
+        var actionBar = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 6) };
         actionBar.Controls.Add(new Label
         {
             Text = "Clinic Statistics & Summary",

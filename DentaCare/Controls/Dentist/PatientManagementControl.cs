@@ -10,6 +10,7 @@ public class PatientManagementControl : UserControl
     private readonly DataGridView _gridTreatments;
     private readonly Label _lblSelectedPatient;
     private List<PatientOverview> _patients = [];
+    private bool _isLoading;
 
     public PatientManagementControl()
     {
@@ -61,7 +62,7 @@ public class PatientManagementControl : UserControl
         _gridPatients.Columns["Treatments"]!.FillWeight = 65;
         _gridPatients.Columns.Add("LastVisit", "Last Visit");
         _gridPatients.Columns["LastVisit"]!.FillWeight = 80;
-        _gridPatients.SelectionChanged += (_, _) => LoadPatientTreatments();
+        _gridPatients.SelectionChanged += (_, _) => { if (!_isLoading) LoadPatientTreatments(); };
 
         topCard.Controls.Add(_gridPatients);
         topCard.Controls.Add(searchBar);
@@ -105,17 +106,25 @@ public class PatientManagementControl : UserControl
     private void LoadPatients()
     {
         if (SessionManager.CurrentUser is null) return;
-        _patients = AppServices.Appointments.GetPatientsForDentist(SessionManager.CurrentUser.Id, _txtSearch.Text).ToList();
-        _gridPatients.Rows.Clear();
-        foreach (var p in _patients)
+        _isLoading = true;
+        try
         {
-            _gridPatients.Rows.Add(
-                p.FullName,
-                p.Email,
-                p.Phone,
-                p.TotalAppointments,
-                p.CompletedTreatments,
-                p.LastVisit.HasValue ? p.LastVisit.Value.ToString("dd MMM yyyy") : "—");
+            _patients = AppServices.Appointments.GetPatientsForDentist(SessionManager.CurrentUser.Id, _txtSearch.Text).ToList();
+            _gridPatients.Rows.Clear();
+            foreach (var p in _patients)
+            {
+                _gridPatients.Rows.Add(
+                    p.FullName,
+                    p.Email,
+                    p.Phone,
+                    p.TotalAppointments,
+                    p.CompletedTreatments,
+                    p.LastVisit.HasValue ? p.LastVisit.Value.ToString("dd MMM yyyy") : "—");
+            }
+        }
+        finally
+        {
+            _isLoading = false;
         }
         LoadPatientTreatments();
     }

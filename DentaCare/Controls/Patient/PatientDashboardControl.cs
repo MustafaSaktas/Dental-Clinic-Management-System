@@ -50,13 +50,14 @@ public class PatientDashboardControl : UserControl
         nextCard.Dock = DockStyle.Fill;
         nextCard.Margin = new Padding(0, 0, 0, 14);
 
+        var nextTextPanel = new Panel { Dock = DockStyle.Fill };
         var lblNextTitle = new Label
         {
             Text = "Next Scheduled Appointment",
             Font = ThemeManager.FontHeading,
             ForeColor = ThemeManager.TextPrimary,
-            Location = new Point(20, 16),
-            AutoSize = true
+            Dock = DockStyle.Top,
+            Height = 30
         };
 
         _lblNextDetails = new Label
@@ -64,17 +65,20 @@ public class PatientDashboardControl : UserControl
             Text = "You have no upcoming appointments.",
             Font = new Font("Segoe UI", 10.5F),
             ForeColor = ThemeManager.TextMuted,
-            Location = new Point(20, 48),
-            Size = new Size(640, 46)
+            Dock = DockStyle.Fill,
+            Padding = new Padding(0, 4, 16, 0)
         };
+        nextTextPanel.Controls.Add(_lblNextDetails);
+        nextTextPanel.Controls.Add(lblNextTitle);
 
+        var nextButtonPanel = new Panel { Dock = DockStyle.Right, Width = 196 };
         var btnQuickBook = ThemeManager.CreatePrimaryButton("+ Book Appointment", 180, 40);
-        btnQuickBook.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnQuickBook.Location = new Point(nextCard.Width - 204, 34);
+        btnQuickBook.Location = new Point(12, 16);
         btnQuickBook.Click += (_, _) => onBookClick();
+        nextButtonPanel.Controls.Add(btnQuickBook);
 
-        nextCard.Resize += (_, _) => btnQuickBook.Location = new Point(nextCard.Width - 204, 34);
-        nextCard.Controls.AddRange([lblNextTitle, _lblNextDetails, btnQuickBook]);
+        nextCard.Controls.Add(nextTextPanel);
+        nextCard.Controls.Add(nextButtonPanel);
 
         // Recent appointments card
         var recentCard = ThemeManager.CreateCard(new Padding(16));

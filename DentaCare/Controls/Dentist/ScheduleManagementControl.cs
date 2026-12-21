@@ -9,6 +9,7 @@ public class ScheduleManagementControl : UserControl
     private readonly DateTimePicker _dtpStart;
     private readonly DateTimePicker _dtpEnd;
     private readonly DataGridView _grid;
+    private readonly Label _lblViewMode;
     private List<Availability> _slots = [];
 
     public ScheduleManagementControl()
@@ -81,15 +82,30 @@ public class ScheduleManagementControl : UserControl
         listCard.Dock = DockStyle.Fill;
 
         var header = new Panel { Dock = DockStyle.Top, Height = 44 };
-        header.Controls.Add(new Label
+        var titleFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            WrapContents = false,
+            Padding = new Padding(0, 6, 0, 0)
+        };
+        titleFlow.Controls.Add(new Label
         {
             Text = "Working Time Slots",
             Font = ThemeManager.FontHeading,
             ForeColor = ThemeManager.TextPrimary,
-            Dock = DockStyle.Left,
-            AutoSize = true,
-            Padding = new Padding(0, 6, 0, 0)
+            AutoSize = true
         });
+        _lblViewMode = new Label
+        {
+            Text = "Showing: All Days",
+            Font = ThemeManager.FontSmall,
+            ForeColor = ThemeManager.TextMuted,
+            AutoSize = true,
+            Margin = new Padding(14, 7, 0, 0)
+        };
+        titleFlow.Controls.Add(_lblViewMode);
+        header.Controls.Add(titleFlow);
 
         var btnDelete = ThemeManager.CreateDangerButton("Delete Slot", 120, 34);
         btnDelete.Dock = DockStyle.Right;
@@ -124,6 +140,7 @@ public class ScheduleManagementControl : UserControl
     private void LoadSlots(bool showAll = false)
     {
         if (SessionManager.CurrentUser is null) return;
+        _lblViewMode.Text = showAll ? "Showing: All Days" : $"Showing: {_dtpDate.Value:dd MMM yyyy}";
         _slots = AppServices.Availability
             .GetSlotsForDentist(SessionManager.CurrentUser.Id, showAll ? null : _dtpDate.Value.Date)
             .OrderByDescending(s => s.SlotStart)

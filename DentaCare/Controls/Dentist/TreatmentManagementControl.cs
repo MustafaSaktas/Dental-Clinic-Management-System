@@ -163,6 +163,13 @@ public class TreatmentManagementControl : UserControl
         _grid.Columns["Tooth"]!.FillWeight = 55;
         _grid.Columns.Add("Notes", "Notes");
         _grid.Columns["Notes"]!.FillWeight = 140;
+        _grid.CellClick += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.RowIndex >= _treatments.Count) return;
+            int targetApptId = _treatments[e.RowIndex].AppointmentId;
+            int idx = _completedAppointments.FindIndex(a => a.Id == targetApptId);
+            if (idx >= 0) _cmbAppointment.SelectedIndex = idx;
+        };
 
         listCard.Controls.Add(_grid);
         listCard.Controls.Add(headerBar);
@@ -177,6 +184,10 @@ public class TreatmentManagementControl : UserControl
         if (SessionManager.CurrentUser is null) return;
         int dentistId = SessionManager.CurrentUser.Id;
 
+        int? previousApptId = (_cmbAppointment.SelectedIndex >= 0 && _cmbAppointment.SelectedIndex < _completedAppointments.Count)
+            ? _completedAppointments[_cmbAppointment.SelectedIndex].Id
+            : null;
+
         _completedAppointments = AppServices.Appointments
             .GetDentistAppointments(dentistId, AppointmentStatus.Completed)
             .ToList();
@@ -184,8 +195,20 @@ public class TreatmentManagementControl : UserControl
         _cmbAppointment.Items.Clear();
         foreach (var a in _completedAppointments)
             _cmbAppointment.Items.Add($"#{a.Id} - {a.PatientName} ({a.SlotStart:dd MMM yyyy})");
+
         if (_cmbAppointment.Items.Count > 0)
-            _cmbAppointment.SelectedIndex = 0;
+        {
+            int restoreIndex = previousApptId.HasValue
+                ? _completedAppointments.FindIndex(a => a.Id == previousApptId.Value)
+                : -1;
+            _cmbAppointment.SelectedIndex = restoreIndex >= 0 ? restoreIndex : 0;
+        }
+        else
+        {
+            _txtProcedure.Clear();
+            _txtTooth.Clear();
+            _txtNotes.Clear();
+        }
 
         _treatments = AppServices.Treatments.GetDentistTreatments(dentistId).ToList();
         _grid.Rows.Clear();
