@@ -22,7 +22,7 @@ Currently, `Program.cs` registers in-memory mock implementations so the UI can b
      - `TreatmentRepository`
 4. **Services (`Services/`):**
    - Implement the 6 interfaces in `Services/Interfaces/`:
-     - `IAuthService` (with real password hashing, e.g., PBKDF2 / BCrypt)
+     - `IAuthService` (real password hashing e.g. PBKDF2 / BCrypt, plus `IsUsernameAvailable(username)` case-insensitive uniqueness check matching `UNIQUE COLLATE NOCASE` in `Users`)
      - `IDentistService`
      - `IAvailabilityService` (overlap validation)
      - `IAppointmentService` (role checks, double-booking prevention, valid status transitions)

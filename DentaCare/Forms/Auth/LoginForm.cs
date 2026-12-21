@@ -107,7 +107,7 @@ public class LoginForm : Form
 
         var lblUser = new Label
         {
-            Text = "Full Name / Username",
+            Text = "Username",
             Font = ThemeManager.FontBodyBold,
             ForeColor = ThemeManager.TextPrimary,
             Location = new Point(62, 152),
