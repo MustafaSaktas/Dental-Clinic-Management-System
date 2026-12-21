@@ -75,6 +75,16 @@ public class AppointmentManagementControl : UserControl
             Margin = new Padding(0, 6, 6, 0)
         });
 
+        _dtpDate = new DateTimePicker
+        {
+            Width = 122,
+            Format = DateTimePickerFormat.Short,
+            Font = ThemeManager.FontBody,
+            Visible = false,
+            Margin = new Padding(0, 1, 12, 0)
+        };
+        _dtpDate.ValueChanged += (_, _) => ApplyFilters();
+
         _cmbDateFilter = new ComboBox
         {
             Width = 128,
@@ -89,16 +99,6 @@ public class AppointmentManagementControl : UserControl
             _dtpDate.Visible = _cmbDateFilter.SelectedItem?.ToString() == "Specific Date";
             ApplyFilters();
         };
-
-        _dtpDate = new DateTimePicker
-        {
-            Width = 122,
-            Format = DateTimePickerFormat.Short,
-            Font = ThemeManager.FontBody,
-            Visible = false,
-            Margin = new Padding(0, 1, 12, 0)
-        };
-        _dtpDate.ValueChanged += (_, _) => ApplyFilters();
 
         _txtSearch = ThemeManager.CreateInputTextBox();
         _txtSearch.Width = 220;
