@@ -142,8 +142,7 @@ public class ScheduleManagementControl : UserControl
         var end = date + _dtpEnd.Value.TimeOfDay;
 
         var res = AppServices.Availability.AddSlot(SessionManager.CurrentUser.Id, start, end);
-        MessageBox.Show(res.Message, res.Success ? "Slot Added" : "Validation",
-            MessageBoxButtons.OK, res.Success ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        NotificationHelper.ShowResult(this, res.Success, res.Message, "Slot Added", "Validation");
         if (res.Success) LoadSlots(showAll: false);
     }
 
@@ -152,14 +151,13 @@ public class ScheduleManagementControl : UserControl
         if (SessionManager.CurrentUser is null) return;
         if (_grid.CurrentRow is null || _grid.CurrentRow.Index >= _slots.Count)
         {
-            MessageBox.Show("Please select a slot to delete.", "Notice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            NotificationHelper.ShowInfo(this, "Please select a slot to delete.");
             return;
         }
 
         var slot = _slots[_grid.CurrentRow.Index];
         var res = AppServices.Availability.DeleteSlot(slot.Id, SessionManager.CurrentUser.Id);
-        MessageBox.Show(res.Message, res.Success ? "Deleted" : "Cannot Delete",
-            MessageBoxButtons.OK, res.Success ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        NotificationHelper.ShowResult(this, res.Success, res.Message, "Slot Deleted", "Cannot Delete");
         if (res.Success) LoadSlots(showAll: true);
     }
 }

@@ -17,7 +17,7 @@ public class RegisterForm : Form
     public RegisterForm()
     {
         Text = "DentaCare - Patient Registration";
-        ClientSize = new Size(480, 560);
+        ClientSize = new Size(480, 600);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -54,7 +54,8 @@ public class RegisterForm : Form
         int y = 96;
 
         _txtFullName = AddLabeledField("Full Name *", ref y, x, w);
-        _txtUsername = AddLabeledField("Username *", ref y, x, w);
+        _txtUsername = AddLabeledField("Username * (used to sign in)", ref y, x, w);
+        _txtUsername.PlaceholderText = "e.g., ahmet12 (no spaces)";
         _txtEmail = AddLabeledField("Email Address *", ref y, x, w);
         _txtPhone = AddLabeledField("Phone Number", ref y, x, w);
         _txtPassword = AddLabeledField("Password *", ref y, x, w, isPassword: true);
@@ -153,9 +154,9 @@ public class RegisterForm : Form
             }
 
             RegisteredUsername = username;
-            MessageBox.Show(result.Message, "Account Created", MessageBoxButtons.OK, MessageBoxIcon.Information);
             DialogResult = DialogResult.OK;
             Close();
+            NotificationHelper.ShowSuccess(Owner, result.Message, "Account Created");
         }
         catch (Exception ex)
         {

@@ -107,14 +107,13 @@ public class AppointmentManagementControl : UserControl
         if (SessionManager.CurrentUser is null) return;
         if (_grid.CurrentRow is null || _grid.CurrentRow.Index >= _rows.Count)
         {
-            MessageBox.Show($"Please select an appointment to {actionName}.", "Notice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            NotificationHelper.ShowInfo(this, $"Please select an appointment to {actionName}.");
             return;
         }
 
         var selected = _rows[_grid.CurrentRow.Index];
         var result = action(selected.Id, SessionManager.CurrentUser.Id);
-        MessageBox.Show(result.Message, result.Success ? "Updated" : "Action Not Allowed",
-            MessageBoxButtons.OK, result.Success ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        NotificationHelper.ShowResult(this, result.Success, result.Message, "Appointment Updated", "Action Not Allowed");
         RefreshData();
     }
 }

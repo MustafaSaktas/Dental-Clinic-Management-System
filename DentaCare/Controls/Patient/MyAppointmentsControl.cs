@@ -100,28 +100,26 @@ public class MyAppointmentsControl : UserControl
         if (SessionManager.CurrentUser is null) return;
         if (_grid.CurrentRow is null || _grid.CurrentRow.Index >= _rows.Count)
         {
-            MessageBox.Show("Please select an appointment first.", "Notice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            NotificationHelper.ShowInfo(this, "Please select an appointment first.");
             return;
         }
 
         var selected = _rows[_grid.CurrentRow.Index];
         if (selected.Status is not (AppointmentStatus.Pending or AppointmentStatus.Confirmed))
         {
-            MessageBox.Show("Only Pending or Confirmed appointments can be cancelled.", "Cannot Cancel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            NotificationHelper.ShowWarning(this, "Only Pending or Confirmed appointments can be cancelled.", "Cannot Cancel");
             return;
         }
 
-        var confirm = MessageBox.Show(
-            $"Are you sure you want to cancel your appointment with {selected.DentistName} on {selected.TimeDisplay}?",
+        if (!NotificationHelper.Confirm(
+            this,
             "Cancel Appointment",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question);
-
-        if (confirm != DialogResult.Yes) return;
+            $"Cancel your appointment with {selected.DentistName} on {selected.TimeDisplay}?",
+            "Cancel Visit",
+            isDanger: true)) return;
 
         var result = AppServices.Appointments.CancelAppointment(selected.Id, SessionManager.CurrentUser.Id);
-        MessageBox.Show(result.Message, result.Success ? "Cancelled" : "Error",
-            MessageBoxButtons.OK, result.Success ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+        NotificationHelper.ShowResult(this, result.Success, result.Message, "Appointment Cancelled", "Error");
         RefreshData();
     }
 }

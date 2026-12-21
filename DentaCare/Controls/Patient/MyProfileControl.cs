@@ -121,18 +121,17 @@ public class MyProfileControl : UserControl
 
         if (string.IsNullOrWhiteSpace(_txtFullName.Text))
         {
-            MessageBox.Show("Full name cannot be empty.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            NotificationHelper.ShowWarning(this, "Full name cannot be empty.", "Validation");
             return;
         }
         if (!ValidationHelper.IsValidEmail(_txtEmail.Text))
         {
-            MessageBox.Show("Please enter a valid email address.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            NotificationHelper.ShowWarning(this, "Please enter a valid email address.", "Validation");
             return;
         }
 
         var res = AppServices.Auth.UpdateProfile(SessionManager.CurrentUser.Id, _txtFullName.Text, _txtEmail.Text, _txtPhone.Text);
-        MessageBox.Show(res.Message, res.Success ? "Saved" : "Error",
-            MessageBoxButtons.OK, res.Success ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+        NotificationHelper.ShowResult(this, res.Success, res.Message, "Profile Saved", "Error");
         if (res.Success) _onProfileUpdated();
     }
 
@@ -142,18 +141,17 @@ public class MyProfileControl : UserControl
 
         if (!ValidationHelper.IsValidPassword(_txtNewPass.Text))
         {
-            MessageBox.Show("New password must be at least 4 characters.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            NotificationHelper.ShowWarning(this, "New password must be at least 4 characters.", "Validation");
             return;
         }
         if (_txtNewPass.Text != _txtConfirmPass.Text)
         {
-            MessageBox.Show("New passwords do not match.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            NotificationHelper.ShowWarning(this, "New passwords do not match.", "Validation");
             return;
         }
 
         var res = AppServices.Auth.ChangePassword(SessionManager.CurrentUser.Id, _txtCurrentPass.Text, _txtNewPass.Text);
-        MessageBox.Show(res.Message, res.Success ? "Password Updated" : "Error",
-            MessageBoxButtons.OK, res.Success ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+        NotificationHelper.ShowResult(this, res.Success, res.Message, "Password Updated", "Error");
         if (res.Success)
         {
             _txtCurrentPass.Clear();

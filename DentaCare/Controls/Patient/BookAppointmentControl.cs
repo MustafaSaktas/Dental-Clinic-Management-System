@@ -259,8 +259,8 @@ public class BookAppointmentControl : UserControl
             }
 
             _txtReason.Clear();
-            MessageBox.Show(result.Message, "Booking Submitted", MessageBoxButtons.OK, MessageBoxIcon.Information);
             _onBooked();
+            NotificationHelper.ShowSuccess(this, result.Message, "Booking Submitted");
         }
         catch (Exception ex)
         {

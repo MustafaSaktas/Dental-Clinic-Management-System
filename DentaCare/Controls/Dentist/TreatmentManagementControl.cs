@@ -218,12 +218,12 @@ public class TreatmentManagementControl : UserControl
         if (SessionManager.CurrentUser is null) return;
         if (_cmbAppointment.SelectedIndex < 0 || _cmbAppointment.SelectedIndex >= _completedAppointments.Count)
         {
-            MessageBox.Show("Select a completed appointment first.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            NotificationHelper.ShowWarning(this, "Select a completed appointment first.", "Validation");
             return;
         }
         if (string.IsNullOrWhiteSpace(_txtProcedure.Text))
         {
-            MessageBox.Show("Procedure name is required.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            NotificationHelper.ShowWarning(this, "Procedure name is required.", "Validation");
             return;
         }
 
@@ -235,8 +235,7 @@ public class TreatmentManagementControl : UserControl
             _txtTooth.Text,
             _txtNotes.Text);
 
-        MessageBox.Show(res.Message, res.Success ? "Saved" : "Error",
-            MessageBoxButtons.OK, res.Success ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+        NotificationHelper.ShowResult(this, res.Success, res.Message, "Treatment Saved", "Error");
         if (res.Success) RefreshData();
     }
 
@@ -245,17 +244,15 @@ public class TreatmentManagementControl : UserControl
         if (SessionManager.CurrentUser is null) return;
         if (_grid.CurrentRow is null || _grid.CurrentRow.Index >= _treatments.Count)
         {
-            MessageBox.Show("Select a treatment record to delete.", "Notice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            NotificationHelper.ShowInfo(this, "Select a treatment record to delete.");
             return;
         }
 
         var t = _treatments[_grid.CurrentRow.Index];
-        if (MessageBox.Show($"Delete treatment \"{t.ProcedureName}\" for {t.PatientName}?", "Confirm Delete",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        if (!NotificationHelper.Confirm(this, "Delete Treatment", $"Delete treatment \"{t.ProcedureName}\" for {t.PatientName}?", "Delete", isDanger: true)) return;
 
         var res = AppServices.Treatments.DeleteTreatment(t.Id, SessionManager.CurrentUser.Id);
-        MessageBox.Show(res.Message, res.Success ? "Deleted" : "Error",
-            MessageBoxButtons.OK, res.Success ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+        NotificationHelper.ShowResult(this, res.Success, res.Message, "Treatment Deleted", "Error");
         if (res.Success) RefreshData();
     }
 }
