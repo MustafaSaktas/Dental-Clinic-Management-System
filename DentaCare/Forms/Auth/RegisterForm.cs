@@ -5,7 +5,6 @@ namespace DentaCare.Forms.Auth;
 public class RegisterForm : Form
 {
     private readonly TextBox _txtFullName;
-    private readonly TextBox _txtUsername;
     private readonly TextBox _txtEmail;
     private readonly TextBox _txtPhone;
     private readonly TextBox _txtPassword;
@@ -17,7 +16,7 @@ public class RegisterForm : Form
     public RegisterForm()
     {
         Text = "DentaCare - Patient Registration";
-        ClientSize = new Size(480, 600);
+        ClientSize = new Size(480, 540);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -53,9 +52,8 @@ public class RegisterForm : Form
         int w = 392;
         int y = 96;
 
-        _txtFullName = AddLabeledField("Full Name *", ref y, x, w);
-        _txtUsername = AddLabeledField("Username * (used to sign in)", ref y, x, w);
-        _txtUsername.PlaceholderText = "e.g., ahmet12 (no spaces)";
+        _txtFullName = AddLabeledField("Full Name * (used to sign in)", ref y, x, w);
+        _txtFullName.PlaceholderText = "e.g., Ahmet Yilmaz";
         _txtEmail = AddLabeledField("Email Address *", ref y, x, w);
         _txtPhone = AddLabeledField("Phone Number", ref y, x, w);
         _txtPassword = AddLabeledField("Password *", ref y, x, w, isPassword: true);
@@ -108,21 +106,16 @@ public class RegisterForm : Form
         try
         {
             _lblError.Text = "";
-            string fullName = _txtFullName.Text.Trim();
-            string username = _txtUsername.Text.Trim();
+            string fullName = string.Join(" ", _txtFullName.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            string username = fullName;
             string email = _txtEmail.Text.Trim();
             string phone = _txtPhone.Text.Trim();
             string password = _txtPassword.Text;
             string confirm = _txtConfirm.Text;
 
-            if (string.IsNullOrWhiteSpace(fullName))
+            if (!ValidationHelper.IsValidUsername(fullName))
             {
-                _lblError.Text = "Full name is required.";
-                return;
-            }
-            if (!ValidationHelper.IsValidUsername(username))
-            {
-                _lblError.Text = "Username must be at least 3 characters with no spaces.";
+                _lblError.Text = "Full name must be at least 3 characters.";
                 return;
             }
             if (!ValidationHelper.IsValidEmail(email))

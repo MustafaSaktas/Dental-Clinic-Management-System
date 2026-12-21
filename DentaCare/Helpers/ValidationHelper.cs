@@ -8,7 +8,7 @@ public static partial class ValidationHelper
         !string.IsNullOrWhiteSpace(email) && EmailRegex().IsMatch(email.Trim());
 
     public static bool IsValidUsername(string username) =>
-        !string.IsNullOrWhiteSpace(username) && username.Trim().Length >= 3 && !username.Contains(' ');
+        !string.IsNullOrWhiteSpace(username) && username.Trim().Length >= 3;
 
     public static bool IsValidPassword(string password) =>
         !string.IsNullOrEmpty(password) && password.Length >= 4;
