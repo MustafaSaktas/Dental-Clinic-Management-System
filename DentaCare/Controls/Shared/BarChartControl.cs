@@ -57,7 +57,7 @@ public class BarChartControl : Control
         if (_data.Count == 0)
         {
             using var emptyBrush = new SolidBrush(ThemeManager.TextMuted);
-            var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             g.DrawString("No data available", ThemeManager.FontBody, emptyBrush, ClientRectangle, sf);
             return;
         }
@@ -85,7 +85,7 @@ public class BarChartControl : Control
         using var barBrush = new SolidBrush(BarColor);
         using var valueBrush = new SolidBrush(ThemeManager.TextPrimary);
         using var labelBrush = new SolidBrush(ThemeManager.TextMuted);
-        var centerFormat = new StringFormat { Alignment = StringAlignment.Center };
+        using var centerFormat = new StringFormat { Alignment = StringAlignment.Center };
 
         for (int i = 0; i < _data.Count; i++)
         {
