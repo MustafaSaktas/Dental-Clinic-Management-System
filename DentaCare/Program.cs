@@ -15,6 +15,20 @@ internal static class Program
         try
         {
             DatabaseInitializer.Initialize();
+
+            var seeder = new DatabaseSeeder(Database.CreateConnection);
+            var missing = seeder.GetMissingDentists();
+            if (missing.Count > 0)
+            {
+                using var setup = new InitialSetupForm(seeder, missing);
+                if (setup.ShowDialog() != DialogResult.OK)
+                    return;
+            }
+        }
+        catch (DatabaseSeeder.SetupException ex)
+        {
+            MessageBox.Show(ex.Message, "DentaCare - Clinic Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
         }
         catch (Exception ex)
         {

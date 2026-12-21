@@ -11,7 +11,8 @@ Currently, `Program.cs` registers in-memory mock implementations so the UI can b
    ```
 2. **Database & Schema (`Data/`):**
    - Use `DentaCare/Resources/Database/schema.sql` to initialize the SQLite database file (`dentacare.db`).
-   - Seed initial dentist accounts (e.g., `dr.ayse`, `dr.mehmet`) with properly hashed passwords.
+   - A trusted clinic operator should run the application first under the intended Windows account. Initial Clinic Setup requests passwords only for missing initial dentist accounts. Exit cancels setup.
+   - Setup checks existing accounts and profiles. SQLite `user_version` 1 marks completed setup in the same transaction. Keep it nonzero in future migrations so deleting an account cannot reopen setup.
    - Reference ER diagram: `docs/ER-Diagram.mmd`.
 3. **Repositories (`Repositories/`):**
    - Implement CRUD classes using parameterized SQL queries:
