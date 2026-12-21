@@ -8,7 +8,7 @@ public static partial class ValidationHelper
         !string.IsNullOrWhiteSpace(email) && EmailRegex().IsMatch(email.Trim());
 
     public static bool IsValidUsername(string username) =>
-        !string.IsNullOrWhiteSpace(username) && username.Trim().Length >= 3;
+        !string.IsNullOrWhiteSpace(username) && UsernameRegex().IsMatch(username.Trim());
 
     public static bool IsValidPassword(string password) =>
         !string.IsNullOrEmpty(password) && password.Length >= 4;
@@ -18,4 +18,7 @@ public static partial class ValidationHelper
 
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     private static partial Regex EmailRegex();
+
+    [GeneratedRegex(@"^[A-Za-z0-9._-]{3,20}$")]
+    private static partial Regex UsernameRegex();
 }

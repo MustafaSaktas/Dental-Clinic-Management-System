@@ -168,8 +168,9 @@ public static class NotificationHelper
                 using var brush = new SolidBrush(iconBg);
                 e.Graphics.FillEllipse(brush, 0, 0, iconCircle.Width - 1, iconCircle.Height - 1);
                 using var textBrush = new SolidBrush(accentColor);
-                var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                e.Graphics.DrawString(iconSymbol, new Font("Segoe UI", 12F, FontStyle.Bold), textBrush, iconCircle.ClientRectangle, sf);
+                using var iconFont = new Font("Segoe UI", 12F, FontStyle.Bold);
+                using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                e.Graphics.DrawString(iconSymbol, iconFont, textBrush, iconCircle.ClientRectangle, sf);
             };
 
             var lblTitle = new Label

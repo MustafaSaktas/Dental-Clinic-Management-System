@@ -18,6 +18,7 @@ public abstract class BasePortalForm : Form
     protected BasePortalForm(string windowTitle, string portalSubtitle, string userBadgeText)
     {
         Text = windowTitle;
+        ThemeManager.ApplyAppIcon(this);
         ClientSize = new Size(1280, 800);
         MinimumSize = new Size(1024, 680);
         StartPosition = FormStartPosition.CenterScreen;

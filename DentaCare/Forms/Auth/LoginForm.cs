@@ -15,6 +15,7 @@ public class LoginForm : Form
     public LoginForm()
     {
         Text = "DentaCare - Sign In";
+        ThemeManager.ApplyAppIcon(this);
         ClientSize = new Size(900, 550);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -107,7 +108,7 @@ public class LoginForm : Form
 
         var lblUser = new Label
         {
-            Text = "Full Name / Username",
+            Text = "Username",
             Font = ThemeManager.FontBodyBold,
             ForeColor = ThemeManager.TextPrimary,
             Location = new Point(62, 152),

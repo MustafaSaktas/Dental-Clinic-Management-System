@@ -30,6 +30,30 @@ public static class ThemeManager
     public static readonly Font FontBodyBold = new("Segoe UI", 9.5F, FontStyle.Bold);
     public static readonly Font FontSmall = new("Segoe UI", 8.5F, FontStyle.Regular);
     public static readonly Font FontKpi = new("Segoe UI", 22F, FontStyle.Bold);
+    public static readonly Font FontNav = new("Segoe UI", 10F, FontStyle.Regular);
+    public static readonly Font FontNavBold = new("Segoe UI", 10F, FontStyle.Bold);
+
+    private static readonly Lazy<Icon?> CachedAppIcon = new(() =>
+    {
+        try
+        {
+            using var stream = typeof(ThemeManager).Assembly.GetManifestResourceStream("DentaCare.Resources.dentacare.ico");
+            if (stream is not null)
+                return new Icon(stream);
+
+            return Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        }
+        catch
+        {
+            return null;
+        }
+    });
+
+    public static void ApplyAppIcon(Form form)
+    {
+        if (CachedAppIcon.Value is { } icon)
+            form.Icon = icon;
+    }
 
     public static Button CreatePrimaryButton(string text, int width = 140, int height = 38)
     {
@@ -118,7 +142,7 @@ public static class ThemeManager
             BackColor = Sidebar,
             ForeColor = Color.FromArgb(226, 232, 240),
             FlatStyle = FlatStyle.Flat,
-            Font = new Font("Segoe UI", 10F, FontStyle.Regular),
+            Font = FontNav,
             TextAlign = ContentAlignment.MiddleLeft,
             Cursor = Cursors.Hand,
             UseVisualStyleBackColor = false
@@ -135,7 +159,7 @@ public static class ThemeManager
             bool isActive = btn == activeButton;
             btn.BackColor = isActive ? SidebarActive : Sidebar;
             btn.ForeColor = isActive ? Color.White : Color.FromArgb(226, 232, 240);
-            btn.Font = new Font("Segoe UI", 10F, isActive ? FontStyle.Bold : FontStyle.Regular);
+            btn.Font = isActive ? FontNavBold : FontNav;
         }
     }
 

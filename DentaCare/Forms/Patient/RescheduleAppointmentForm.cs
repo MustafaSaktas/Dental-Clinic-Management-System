@@ -21,6 +21,7 @@ public class RescheduleAppointmentForm : Form
         _appointment = appointment;
 
         Text = $"Reschedule Appointment #{appointment.Id}";
+        ThemeManager.ApplyAppIcon(this);
         ClientSize = new Size(480, 465);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;

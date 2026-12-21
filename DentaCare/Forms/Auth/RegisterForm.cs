@@ -5,18 +5,22 @@ namespace DentaCare.Forms.Auth;
 public class RegisterForm : Form
 {
     private readonly TextBox _txtFullName;
+    private readonly TextBox _txtUsername;
+    private readonly Label _lblUsernameStatus;
     private readonly TextBox _txtEmail;
     private readonly TextBox _txtPhone;
     private readonly TextBox _txtPassword;
     private readonly TextBox _txtConfirm;
     private readonly Label _lblError;
+    private readonly Button _btnCreate;
 
     public string RegisteredUsername { get; private set; } = string.Empty;
 
     public RegisterForm()
     {
         Text = "DentaCare - Patient Registration";
-        ClientSize = new Size(480, 540);
+        ThemeManager.ApplyAppIcon(this);
+        ClientSize = new Size(480, 620);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -50,10 +54,26 @@ public class RegisterForm : Form
 
         int x = 44;
         int w = 392;
-        int y = 96;
+        int y = 92;
 
-        _txtFullName = AddLabeledField("Full Name * (used to sign in)", ref y, x, w);
+        _txtFullName = AddLabeledField("Full Name *", ref y, x, w);
         _txtFullName.PlaceholderText = "e.g., Ahmet Yilmaz";
+
+        _txtUsername = AddLabeledField("Username * (unique, used to sign in)", ref y, x, w);
+        _txtUsername.PlaceholderText = "e.g., ahmet.yilmaz or ahmet12";
+        _txtUsername.MaxLength = 20;
+        _lblUsernameStatus = new Label
+        {
+            Text = "3–20 characters: letters, numbers, '.', '_', '-' (no spaces).",
+            Font = ThemeManager.FontSmall,
+            ForeColor = ThemeManager.TextMuted,
+            Location = new Point(x, y - 10),
+            Size = new Size(w, 20)
+        };
+        Controls.Add(_lblUsernameStatus);
+        y += 14;
+        _txtUsername.TextChanged += (_, _) => CheckUsernameAvailability();
+
         _txtEmail = AddLabeledField("Email Address *", ref y, x, w);
         _txtPhone = AddLabeledField("Phone Number", ref y, x, w);
         _txtPassword = AddLabeledField("Password *", ref y, x, w, isPassword: true);
@@ -69,16 +89,16 @@ public class RegisterForm : Form
         };
         y += 30;
 
-        var btnCreate = ThemeManager.CreatePrimaryButton("Create Account", w, 40);
-        btnCreate.Location = new Point(x, y);
-        btnCreate.Click += BtnCreate_Click;
-        AcceptButton = btnCreate;
+        _btnCreate = ThemeManager.CreatePrimaryButton("Create Account", w, 40);
+        _btnCreate.Location = new Point(x, y);
+        _btnCreate.Click += BtnCreate_Click;
+        AcceptButton = _btnCreate;
 
         var btnCancel = ThemeManager.CreateSecondaryButton("Cancel", w, 34);
         btnCancel.Location = new Point(x, y + 48);
         btnCancel.Click += (_, _) => Close();
 
-        Controls.AddRange([header, _lblError, btnCreate, btnCancel]);
+        Controls.AddRange([header, _lblError, _btnCreate, btnCancel]);
     }
 
     private TextBox AddLabeledField(string label, ref int y, int x, int width, bool isPassword = false)
@@ -101,47 +121,122 @@ public class RegisterForm : Form
         return txt;
     }
 
+    private void CheckUsernameAvailability()
+    {
+        string username = _txtUsername.Text.Trim();
+
+        if (string.IsNullOrEmpty(username))
+        {
+            _lblUsernameStatus.ForeColor = ThemeManager.TextMuted;
+            _lblUsernameStatus.Text = "3–20 characters: letters, numbers, '.', '_', '-' (no spaces).";
+            SetCreateButtonEnabled(true);
+            return;
+        }
+
+        if (!ValidationHelper.IsValidUsername(username))
+        {
+            _lblUsernameStatus.ForeColor = ThemeManager.Danger;
+            _lblUsernameStatus.Text = "✕ Use 3–20 chars: letters, numbers, '.', '_', '-' only (no spaces).";
+            SetCreateButtonEnabled(false);
+            return;
+        }
+
+        if (!AppServices.Auth.IsUsernameAvailable(username))
+        {
+            var suggestions = SuggestAvailableUsernames(username);
+            string suggestionText = suggestions.Count > 0 ? $" Try: {string.Join(", ", suggestions)}" : "";
+            _lblUsernameStatus.ForeColor = ThemeManager.Danger;
+            _lblUsernameStatus.Text = $"✕ Username is already taken.{suggestionText}";
+            SetCreateButtonEnabled(false);
+            return;
+        }
+
+        _lblUsernameStatus.ForeColor = ThemeManager.Success;
+        _lblUsernameStatus.Text = "✓ Username is available.";
+        SetCreateButtonEnabled(true);
+    }
+
+    private static List<string> SuggestAvailableUsernames(string baseUsername)
+    {
+        var suggestions = new List<string>();
+        string cleanBase = baseUsername.Length > 17 ? baseUsername[..17] : baseUsername;
+
+        for (int suffix = 1; suffix <= 99 && suggestions.Count < 2; suffix++)
+        {
+            string candidate = $"{cleanBase}{suffix}";
+            if (candidate.Length <= 20 && AppServices.Auth.IsUsernameAvailable(candidate))
+                suggestions.Add(candidate);
+        }
+
+        return suggestions;
+    }
+
+    private void SetCreateButtonEnabled(bool enabled)
+    {
+        _btnCreate.Enabled = enabled;
+        _btnCreate.BackColor = enabled ? ThemeManager.Primary : ColorTranslator.FromHtml("#94A3B8");
+    }
+
     private void BtnCreate_Click(object? sender, EventArgs e)
     {
         try
         {
             _lblError.Text = "";
             string fullName = string.Join(" ", _txtFullName.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-            string username = fullName;
+            string username = _txtUsername.Text.Trim();
             string email = _txtEmail.Text.Trim();
             string phone = _txtPhone.Text.Trim();
             string password = _txtPassword.Text;
             string confirm = _txtConfirm.Text;
 
-            if (!ValidationHelper.IsValidUsername(fullName))
+            if (fullName.Length < 3)
             {
                 _lblError.Text = "Full name must be at least 3 characters.";
+                _txtFullName.Focus();
+                return;
+            }
+            if (!ValidationHelper.IsValidUsername(username))
+            {
+                _lblError.Text = "Username must be 3–20 chars (letters, numbers, '.', '_', '-').";
+                _txtUsername.Focus();
+                return;
+            }
+            if (!AppServices.Auth.IsUsernameAvailable(username))
+            {
+                CheckUsernameAvailability();
+                _lblError.Text = "This username is already taken. Please choose another one.";
+                _txtUsername.Focus();
                 return;
             }
             if (!ValidationHelper.IsValidEmail(email))
             {
                 _lblError.Text = "Please enter a valid email address.";
+                _txtEmail.Focus();
                 return;
             }
             if (!ValidationHelper.IsValidPhone(phone))
             {
                 _lblError.Text = "Please enter a valid phone number.";
+                _txtPhone.Focus();
                 return;
             }
             if (!ValidationHelper.IsValidPassword(password))
             {
                 _lblError.Text = "Password must be at least 4 characters.";
+                _txtPassword.Focus();
                 return;
             }
             if (password != confirm)
             {
                 _lblError.Text = "Passwords do not match.";
+                _txtConfirm.Focus();
                 return;
             }
 
             var result = AppServices.Auth.RegisterPatient(username, password, fullName, email, phone);
             if (!result.Success)
             {
+                CheckUsernameAvailability();
                 _lblError.Text = result.Message;
                 return;
             }

@@ -6,6 +6,15 @@ namespace DentaCare.Services.Mock;
 
 public class MockAuthService(MockDataStore store) : IAuthService
 {
+    public bool IsUsernameAvailable(string username)
+    {
+        string normalized = username.Trim();
+        if (string.IsNullOrEmpty(normalized))
+            return false;
+
+        return !store.Users.Any(u => string.Equals(u.Username, normalized, StringComparison.OrdinalIgnoreCase));
+    }
+
     public ServiceResult<User> Login(string username, string password)
     {
         var user = store.Users.FirstOrDefault(u =>
@@ -21,8 +30,8 @@ public class MockAuthService(MockDataStore store) : IAuthService
     public ServiceResult<User> RegisterPatient(string username, string password, string fullName, string email, string phone)
     {
         username = username.Trim();
-        if (store.Users.Any(u => string.Equals(u.Username, username, StringComparison.OrdinalIgnoreCase)))
-            return ServiceResult<User>.Fail("An account with this name already exists.");
+        if (!IsUsernameAvailable(username))
+            return ServiceResult<User>.Fail("This username is already taken. Please choose another one.");
 
         var user = new User
         {

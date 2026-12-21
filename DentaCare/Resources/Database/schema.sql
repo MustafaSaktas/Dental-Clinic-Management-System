@@ -5,7 +5,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Users (
     Id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    Username     TEXT    NOT NULL UNIQUE,
+    Username     TEXT    NOT NULL UNIQUE COLLATE NOCASE,
     PasswordHash TEXT    NOT NULL,
     FullName     TEXT    NOT NULL,
     Email        TEXT    NOT NULL,
