@@ -95,12 +95,29 @@ public class UserRepository
         using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE Users SET FullName = $name, Email = $email, Phone = $phone
-            WHERE Id = $id
+            WHERE Id = $id AND IsActive = 1
             """;
         command.Parameters.AddWithValue("$id", userId);
         command.Parameters.AddWithValue("$name", fullName.Trim());
         command.Parameters.AddWithValue("$email", email.Trim());
         command.Parameters.AddWithValue("$phone", phone.Trim());
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    public bool UpdatePassword(int userId, string currentHash, string newPassword)
+    {
+        string newHash = PasswordHelper.HashPassword(newPassword);
+        using var connection = createConnection();
+        connection.Open();
+        using var command = connection.CreateCommand();
+        // Do not overwrite a password changed since verification.
+        command.CommandText = """
+            UPDATE Users SET PasswordHash = $newHash
+            WHERE Id = $id AND IsActive = 1 AND PasswordHash = $currentHash
+            """;
+        command.Parameters.AddWithValue("$id", userId);
+        command.Parameters.AddWithValue("$currentHash", currentHash);
+        command.Parameters.AddWithValue("$newHash", newHash);
         return command.ExecuteNonQuery() == 1;
     }
 
