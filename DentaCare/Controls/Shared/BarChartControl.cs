@@ -1,0 +1,111 @@
+using System.ComponentModel;
+using DentaCare.Helpers;
+using DentaCare.Models;
+
+namespace DentaCare.Controls.Shared;
+
+/// <summary>
+/// Lightweight GDI+ bar chart control with zero external NuGet dependencies.
+/// </summary>
+public class BarChartControl : Control
+{
+    private IReadOnlyList<ChartDataPoint> _data = [];
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public string ChartTitle { get; set; } = string.Empty;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Color BarColor { get; set; } = ThemeManager.Primary;
+
+    public BarChartControl()
+    {
+        DoubleBuffered = true;
+        BackColor = ThemeManager.Surface;
+        ResizeRedraw = true;
+    }
+
+    public void SetData(IReadOnlyList<ChartDataPoint> data)
+    {
+        _data = data;
+        Invalidate();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        var g = e.Graphics;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+        // Border
+        using (var borderPen = new Pen(ThemeManager.Border, 1))
+            g.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
+
+        int paddingLeft = 42;
+        int paddingRight = 24;
+        int paddingTop = string.IsNullOrEmpty(ChartTitle) ? 20 : 48;
+        int paddingBottom = 42;
+
+        if (!string.IsNullOrEmpty(ChartTitle))
+        {
+            using var titleBrush = new SolidBrush(ThemeManager.TextPrimary);
+            g.DrawString(ChartTitle, ThemeManager.FontSubheading, titleBrush, 18, 16);
+        }
+
+        int chartWidth = Math.Max(10, Width - paddingLeft - paddingRight);
+        int chartHeight = Math.Max(10, Height - paddingTop - paddingBottom);
+
+        if (_data.Count == 0)
+        {
+            using var emptyBrush = new SolidBrush(ThemeManager.TextMuted);
+            var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString("No data available", ThemeManager.FontBody, emptyBrush, ClientRectangle, sf);
+            return;
+        }
+
+        int maxVal = Math.Max(1, _data.Max(d => d.Value));
+        int gridLines = Math.Min(4, Math.Max(2, maxVal));
+
+        using var gridPen = new Pen(ColorTranslator.FromHtml("#E2E8F0"), 1);
+        using var axisBrush = new SolidBrush(ThemeManager.TextMuted);
+
+        for (int i = 0; i <= gridLines; i++)
+        {
+            float ratio = i / (float)gridLines;
+            float y = paddingTop + chartHeight - (ratio * chartHeight);
+            g.DrawLine(gridPen, paddingLeft, y, paddingLeft + chartWidth, y);
+
+            int labelVal = (int)Math.Round(ratio * maxVal);
+            var size = g.MeasureString(labelVal.ToString(), ThemeManager.FontSmall);
+            g.DrawString(labelVal.ToString(), ThemeManager.FontSmall, axisBrush, paddingLeft - size.Width - 6, y - size.Height / 2);
+        }
+
+        float slotWidth = chartWidth / (float)_data.Count;
+        float barWidth = Math.Min(54f, slotWidth * 0.55f);
+
+        using var barBrush = new SolidBrush(BarColor);
+        using var valueBrush = new SolidBrush(ThemeManager.TextPrimary);
+        using var labelBrush = new SolidBrush(ThemeManager.TextMuted);
+        var centerFormat = new StringFormat { Alignment = StringAlignment.Center };
+
+        for (int i = 0; i < _data.Count; i++)
+        {
+            var point = _data[i];
+            float centerX = paddingLeft + slotWidth * i + slotWidth / 2f;
+            float barHeight = (point.Value / (float)maxVal) * chartHeight;
+            float x = centerX - barWidth / 2f;
+            float y = paddingTop + chartHeight - barHeight;
+
+            if (barHeight > 0)
+            {
+                g.FillRectangle(barBrush, x, y, barWidth, barHeight);
+            }
+
+            g.DrawString(point.Value.ToString(), ThemeManager.FontSmall, valueBrush,
+                new RectangleF(x - 10, Math.Max(paddingTop - 16, y - 18), barWidth + 20, 16), centerFormat);
+
+            string shortLabel = point.Label.Length > 14 ? point.Label[..12] + "…" : point.Label;
+            g.DrawString(shortLabel, ThemeManager.FontSmall, labelBrush,
+                new RectangleF(centerX - slotWidth / 2f, paddingTop + chartHeight + 8, slotWidth, 28), centerFormat);
+        }
+    }
+}

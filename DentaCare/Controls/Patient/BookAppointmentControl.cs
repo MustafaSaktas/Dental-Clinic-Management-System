@@ -1,0 +1,276 @@
+using DentaCare.Helpers;
+using DentaCare.Models;
+
+namespace DentaCare.Controls.Patient;
+
+public class BookAppointmentControl : UserControl
+{
+    private readonly ComboBox _cmbDentist;
+    private readonly DateTimePicker _dtpDate;
+    private readonly FlowLayoutPanel _slotFlow;
+    private readonly Label _lblSelectedSlot;
+    private readonly TextBox _txtReason;
+    private readonly Label _lblMessage;
+    private readonly Action _onBooked;
+
+    private Availability? _selectedSlot;
+    private readonly List<Button> _slotButtons = [];
+
+    public BookAppointmentControl(Action onBooked)
+    {
+        _onBooked = onBooked;
+        BackColor = ThemeManager.Background;
+        Font = ThemeManager.FontBody;
+
+        var card = ThemeManager.CreateCard(new Padding(28));
+        card.Dock = DockStyle.Fill;
+
+        var lblHeader = new Label
+        {
+            Text = "Schedule a New Dental Appointment",
+            Font = ThemeManager.FontHeading,
+            ForeColor = ThemeManager.TextPrimary,
+            Location = new Point(28, 22),
+            AutoSize = true
+        };
+
+        var lblHint = new Label
+        {
+            Text = "Select a dentist, choose a date, pick an available time slot, and describe your visit.",
+            Font = ThemeManager.FontBody,
+            ForeColor = ThemeManager.TextMuted,
+            Location = new Point(28, 50),
+            AutoSize = true
+        };
+
+        // Dentist picker
+        var lblDentist = new Label
+        {
+            Text = "Dentist",
+            Font = ThemeManager.FontBodyBold,
+            ForeColor = ThemeManager.TextPrimary,
+            Location = new Point(28, 96),
+            AutoSize = true
+        };
+
+        _cmbDentist = new ComboBox
+        {
+            Location = new Point(28, 120),
+            Width = 360,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Font = new Font("Segoe UI", 10F)
+        };
+        _cmbDentist.SelectedIndexChanged += (_, _) => LoadSlots();
+
+        // Date picker
+        var lblDate = new Label
+        {
+            Text = "Preferred Date",
+            Font = ThemeManager.FontBodyBold,
+            ForeColor = ThemeManager.TextPrimary,
+            Location = new Point(418, 96),
+            AutoSize = true
+        };
+
+        _dtpDate = new DateTimePicker
+        {
+            Location = new Point(418, 120),
+            Width = 220,
+            Format = DateTimePickerFormat.Short,
+            MinDate = DateTime.Today,
+            Font = new Font("Segoe UI", 10F)
+        };
+        _dtpDate.ValueChanged += (_, _) => LoadSlots();
+
+        // Available slots section
+        var lblSlotsTitle = new Label
+        {
+            Text = "Available Time Slots",
+            Font = ThemeManager.FontBodyBold,
+            ForeColor = ThemeManager.TextPrimary,
+            Location = new Point(28, 174),
+            AutoSize = true
+        };
+
+        _slotFlow = new FlowLayoutPanel
+        {
+            Location = new Point(28, 200),
+            Size = new Size(760, 120),
+            AutoScroll = true,
+            BackColor = ThemeManager.Background,
+            Padding = new Padding(10)
+        };
+        _slotFlow.Paint += (_, e) =>
+        {
+            using var pen = new Pen(ThemeManager.Border, 1);
+            e.Graphics.DrawRectangle(pen, 0, 0, _slotFlow.Width - 1, _slotFlow.Height - 1);
+        };
+
+        _lblSelectedSlot = new Label
+        {
+            Text = "Selected Slot: None",
+            Font = ThemeManager.FontBodyBold,
+            ForeColor = ThemeManager.Primary,
+            Location = new Point(28, 330),
+            AutoSize = true
+        };
+
+        // Reason input
+        var lblReason = new Label
+        {
+            Text = "Reason for Visit / Notes *",
+            Font = ThemeManager.FontBodyBold,
+            ForeColor = ThemeManager.TextPrimary,
+            Location = new Point(28, 368),
+            AutoSize = true
+        };
+
+        _txtReason = new TextBox
+        {
+            Location = new Point(28, 392),
+            Size = new Size(760, 86),
+            Multiline = true,
+            Font = new Font("Segoe UI", 10F),
+            BorderStyle = BorderStyle.FixedSingle,
+            PlaceholderText = "e.g., Routine check-up, tooth pain, cleaning, braces consultation..."
+        };
+
+        _lblMessage = new Label
+        {
+            Location = new Point(28, 490),
+            Size = new Size(520, 26),
+            Font = ThemeManager.FontBody
+        };
+
+        var btnSubmit = ThemeManager.CreatePrimaryButton("Confirm Booking Request", 220, 42);
+        btnSubmit.Location = new Point(28, 524);
+        btnSubmit.Click += BtnSubmit_Click;
+
+        card.Controls.AddRange([
+            lblHeader, lblHint,
+            lblDentist, _cmbDentist,
+            lblDate, _dtpDate,
+            lblSlotsTitle, _slotFlow, _lblSelectedSlot,
+            lblReason, _txtReason,
+            _lblMessage, btnSubmit
+        ]);
+
+        Controls.Add(card);
+    }
+
+    public void RefreshData()
+    {
+        _lblMessage.Text = "";
+        _cmbDentist.Items.Clear();
+        var dentists = AppServices.Dentists.GetAllDentists();
+        foreach (var d in dentists)
+            _cmbDentist.Items.Add(d);
+
+        if (_cmbDentist.Items.Count > 0)
+            _cmbDentist.SelectedIndex = 0;
+
+        _dtpDate.Value = DateTime.Today.AddDays(1);
+        LoadSlots();
+    }
+
+    private void LoadSlots()
+    {
+        _selectedSlot = null;
+        _lblSelectedSlot.Text = "Selected Slot: None";
+        _slotButtons.Clear();
+        _slotFlow.Controls.Clear();
+
+        if (_cmbDentist.SelectedItem is not DentistProfile dentist) return;
+
+        var slots = AppServices.Availability.GetAvailableSlots(dentist.UserId, _dtpDate.Value.Date);
+        if (slots.Count == 0)
+        {
+            _slotFlow.Controls.Add(new Label
+            {
+                Text = "No available slots for this dentist on the selected date. Try another day.",
+                Font = ThemeManager.FontBody,
+                ForeColor = ThemeManager.TextMuted,
+                AutoSize = true,
+                Padding = new Padding(8, 12, 8, 8)
+            });
+            return;
+        }
+
+        foreach (var slot in slots)
+        {
+            var btn = new Button
+            {
+                Text = slot.TimeRangeDisplay,
+                Width = 132,
+                Height = 40,
+                Margin = new Padding(6),
+                BackColor = ThemeManager.Surface,
+                ForeColor = ThemeManager.TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                Font = ThemeManager.FontBodyBold,
+                Cursor = Cursors.Hand,
+                Tag = slot
+            };
+            btn.FlatAppearance.BorderColor = ThemeManager.Primary;
+            btn.FlatAppearance.BorderSize = 1;
+            btn.Click += (_, _) =>
+            {
+                _selectedSlot = slot;
+                _lblSelectedSlot.Text = $"Selected Slot: {slot.FullDisplay} ({dentist.FullName})";
+                foreach (var b in _slotButtons)
+                {
+                    bool selected = b == btn;
+                    b.BackColor = selected ? ThemeManager.Primary : ThemeManager.Surface;
+                    b.ForeColor = selected ? Color.White : ThemeManager.TextPrimary;
+                }
+            };
+            _slotButtons.Add(btn);
+            _slotFlow.Controls.Add(btn);
+        }
+    }
+
+    private void BtnSubmit_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (SessionManager.CurrentUser is null) return;
+
+            if (_selectedSlot is null)
+            {
+                ShowMessage("Please select an available time slot.", isError: true);
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(_txtReason.Text))
+            {
+                ShowMessage("Please enter a reason for your visit.", isError: true);
+                return;
+            }
+
+            var result = AppServices.Appointments.BookAppointment(
+                SessionManager.CurrentUser.Id,
+                _selectedSlot.Id,
+                _txtReason.Text.Trim());
+
+            if (!result.Success)
+            {
+                ShowMessage(result.Message, isError: true);
+                LoadSlots();
+                return;
+            }
+
+            _txtReason.Clear();
+            MessageBox.Show(result.Message, "Booking Submitted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            _onBooked();
+        }
+        catch (Exception ex)
+        {
+            ShowMessage($"Error: {ex.Message}", isError: true);
+        }
+    }
+
+    private void ShowMessage(string text, bool isError)
+    {
+        _lblMessage.ForeColor = isError ? ThemeManager.Danger : ThemeManager.Success;
+        _lblMessage.Text = text;
+    }
+}

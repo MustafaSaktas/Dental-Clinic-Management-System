@@ -1,0 +1,48 @@
+erDiagram
+    Users ||--o| DentistProfiles : "has profile"
+    DentistProfiles ||--o{ Availability : "defines slots"
+    Users ||--o{ Appointments : "books (patient)"
+    Availability ||--o{ Appointments : "scheduled in"
+    Appointments ||--o| Treatments : "results in"
+
+    Users {
+        int Id PK
+        string Username UK
+        string PasswordHash
+        string FullName
+        string Email
+        string Phone
+        string Role "Patient | Dentist"
+        bool IsActive
+    }
+
+    DentistProfiles {
+        int UserId PK, FK
+        string Specialty
+        string Room
+    }
+
+    Availability {
+        int Id PK
+        int DentistId FK
+        datetime SlotStart
+        datetime SlotEnd
+    }
+
+    Appointments {
+        int Id PK
+        int PatientId FK
+        int SlotId FK
+        string Reason
+        string Status "Pending | Confirmed | Rejected | Cancelled | Completed"
+        datetime CreatedAt
+    }
+
+    Treatments {
+        int Id PK
+        int AppointmentId FK, UK
+        string ProcedureName
+        string ToothNumber
+        string Notes
+        datetime CreatedAt
+    }
