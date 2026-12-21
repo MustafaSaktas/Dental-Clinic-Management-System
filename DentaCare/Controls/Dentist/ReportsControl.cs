@@ -1,3 +1,4 @@
+using System.Text;
 using DentaCare.Controls.Shared;
 using DentaCare.Helpers;
 
@@ -19,11 +20,29 @@ public class ReportsControl : UserControl
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            RowCount = 2,
+            RowCount = 3,
             ColumnCount = 1
         };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 128));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        // Top action bar with Export button
+        var actionBar = new Panel { Dock = DockStyle.Fill };
+        actionBar.Controls.Add(new Label
+        {
+            Text = "Clinic Statistics & Summary",
+            Font = ThemeManager.FontHeading,
+            ForeColor = ThemeManager.TextPrimary,
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            Padding = new Padding(0, 8, 0, 0)
+        });
+
+        var btnExportCsv = ThemeManager.CreatePrimaryButton("Export CSV (Excel)", 170, 36);
+        btnExportCsv.Dock = DockStyle.Right;
+        btnExportCsv.Click += BtnExportCsv_Click;
+        actionBar.Controls.Add(btnExportCsv);
 
         var kpiRow = new TableLayoutPanel
         {
@@ -67,8 +86,9 @@ public class ReportsControl : UserControl
         chartsRow.Controls.Add(_statusChart, 0, 0);
         chartsRow.Controls.Add(_treatmentChart, 1, 0);
 
-        layout.Controls.Add(kpiRow, 0, 0);
-        layout.Controls.Add(chartsRow, 0, 1);
+        layout.Controls.Add(actionBar, 0, 0);
+        layout.Controls.Add(kpiRow, 0, 1);
+        layout.Controls.Add(chartsRow, 0, 2);
         Controls.Add(layout);
     }
 
@@ -98,5 +118,78 @@ public class ReportsControl : UserControl
 
         _statusChart.SetData(statusStats);
         _treatmentChart.SetData(treatmentStats);
+    }
+
+    private void BtnExportCsv_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (SessionManager.CurrentUser is null) return;
+            int dentistId = SessionManager.CurrentUser.Id;
+
+            using var sfd = new SaveFileDialog
+            {
+                Title = "Export Report to CSV",
+                Filter = "CSV Files (*.csv)|*.csv",
+                FileName = $"DentaCare_Report_{DateTime.Now:yyyy-MM-dd}.csv"
+            };
+
+            if (sfd.ShowDialog(FindForm()) != DialogResult.OK) return;
+
+            var statusStats = AppServices.Reports.GetStatusBreakdown(dentistId);
+            var treatmentStats = AppServices.Reports.GetTreatmentBreakdown(dentistId);
+            var appointments = AppServices.Appointments.GetDentistAppointments(dentistId);
+
+            int totalAppts = statusStats.Sum(s => s.Value);
+            int completed = statusStats.FirstOrDefault(s => s.Label == "Completed")?.Value ?? 0;
+            int totalTreatments = treatmentStats.Sum(t => t.Value);
+            double rate = totalAppts == 0 ? 0 : (completed * 100.0) / totalAppts;
+
+            var sb = new StringBuilder();
+            sb.AppendLine("DentaCare Clinic Report");
+            sb.AppendLine($"Dentist,{EscapeCsv(SessionManager.CurrentUser.FullName)}");
+            sb.AppendLine($"Generated At,{DateTime.Now:yyyy-MM-dd HH:mm}");
+            sb.AppendLine();
+
+            sb.AppendLine("SUMMARY");
+            sb.AppendLine("Metric,Value");
+            sb.AppendLine($"Total Appointments,{totalAppts}");
+            sb.AppendLine($"Total Treatments,{totalTreatments}");
+            sb.AppendLine($"Completion Rate,{rate:0}%");
+            sb.AppendLine();
+
+            sb.AppendLine("APPOINTMENTS BY STATUS");
+            sb.AppendLine("Status,Count");
+            foreach (var s in statusStats)
+                sb.AppendLine($"{EscapeCsv(s.Label)},{s.Value}");
+            sb.AppendLine();
+
+            sb.AppendLine("TREATMENTS BY PROCEDURE");
+            sb.AppendLine("Procedure,Count");
+            foreach (var t in treatmentStats)
+                sb.AppendLine($"{EscapeCsv(t.Label)},{t.Value}");
+            sb.AppendLine();
+
+            sb.AppendLine("APPOINTMENT DETAILS");
+            sb.AppendLine("ID,Date & Time,Patient,Phone,Reason,Status");
+            foreach (var a in appointments)
+                sb.AppendLine($"{a.Id},{EscapeCsv(a.TimeDisplay)},{EscapeCsv(a.PatientName)},{EscapeCsv(a.PatientPhone)},{EscapeCsv(a.Reason)},{a.Status}");
+
+            // UTF-8 with BOM so Microsoft Excel renders Turkish/special characters properly
+            File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            NotificationHelper.ShowSuccess(this, $"Report exported to {Path.GetFileName(sfd.FileName)}", "Export Complete");
+        }
+        catch (Exception ex)
+        {
+            NotificationHelper.ShowError(this, $"Could not export report: {ex.Message}", "Export Failed");
+        }
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
+            return $"\"{value.Replace("\"", "\"\"")}\"";
+        return value;
     }
 }

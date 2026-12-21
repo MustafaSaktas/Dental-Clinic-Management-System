@@ -1,3 +1,4 @@
+using DentaCare.Forms.Patient;
 using DentaCare.Helpers;
 using DentaCare.Models;
 
@@ -40,23 +41,30 @@ public class MyAppointmentsControl : UserControl
         _cmbFilter.SelectedIndex = 0;
         _cmbFilter.SelectedIndexChanged += (_, _) => RefreshData();
 
-        var btnCancel = ThemeManager.CreateDangerButton("Cancel Selected", 150, 34);
-        btnCancel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnCancel.Location = new Point(topBar.Width - 154, 4);
-        btnCancel.Click += BtnCancel_Click;
-
-        var btnRefresh = ThemeManager.CreateSecondaryButton("Refresh", 100, 34);
-        btnRefresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnRefresh.Location = new Point(topBar.Width - 266, 4);
-        btnRefresh.Click += (_, _) => RefreshData();
-
-        topBar.Resize += (_, _) =>
+        var actionFlow = new FlowLayoutPanel
         {
-            btnCancel.Location = new Point(topBar.Width - 154, 4);
-            btnRefresh.Location = new Point(topBar.Width - 266, 4);
+            Dock = DockStyle.Right,
+            FlowDirection = FlowDirection.RightToLeft,
+            AutoSize = true,
+            WrapContents = false,
+            Padding = new Padding(0, 4, 0, 0)
         };
 
-        topBar.Controls.AddRange([_cmbFilter, btnCancel, btnRefresh]);
+        var btnCancel = ThemeManager.CreateDangerButton("Cancel Selected", 138, 34);
+        btnCancel.Margin = new Padding(8, 0, 0, 0);
+        btnCancel.Click += BtnCancel_Click;
+
+        var btnReschedule = ThemeManager.CreatePrimaryButton("Reschedule", 122, 34);
+        btnReschedule.Margin = new Padding(8, 0, 0, 0);
+        btnReschedule.Click += BtnReschedule_Click;
+
+        var btnRefresh = ThemeManager.CreateSecondaryButton("Refresh", 96, 34);
+        btnRefresh.Margin = new Padding(8, 0, 0, 0);
+        btnRefresh.Click += (_, _) => RefreshData();
+
+        actionFlow.Controls.AddRange([btnCancel, btnReschedule, btnRefresh]);
+        topBar.Controls.Add(_cmbFilter);
+        topBar.Controls.Add(actionFlow);
 
         _grid = ThemeManager.CreateStyledGrid();
         _grid.Columns.Add("Id", "ID");
@@ -93,6 +101,27 @@ public class MyAppointmentsControl : UserControl
         _grid.Rows.Clear();
         foreach (var a in _rows)
             _grid.Rows.Add($"#{a.Id}", a.TimeDisplay, a.DentistName, a.Room, a.Reason, a.Status.ToString());
+    }
+
+    private void BtnReschedule_Click(object? sender, EventArgs e)
+    {
+        if (SessionManager.CurrentUser is null) return;
+        if (_grid.CurrentRow is null || _grid.CurrentRow.Index >= _rows.Count)
+        {
+            NotificationHelper.ShowInfo(this, "Please select an appointment to reschedule.");
+            return;
+        }
+
+        var selected = _rows[_grid.CurrentRow.Index];
+        if (selected.Status is not (AppointmentStatus.Pending or AppointmentStatus.Confirmed))
+        {
+            NotificationHelper.ShowWarning(this, "Only Pending or Confirmed appointments can be rescheduled.", "Cannot Reschedule");
+            return;
+        }
+
+        using var dialog = new RescheduleAppointmentForm(selected);
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+            RefreshData();
     }
 
     private void BtnCancel_Click(object? sender, EventArgs e)
