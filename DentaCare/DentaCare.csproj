@@ -9,9 +9,11 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RootNamespace>DentaCare</RootNamespace>
     <AssemblyName>DentaCare</AssemblyName>
+    <ApplicationIcon>Resources\dentacare.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\dentacare.ico" />
     <Folder Include="Data\" />
     <Folder Include="Repositories\" />
     <Folder Include="Resources\Database\" />

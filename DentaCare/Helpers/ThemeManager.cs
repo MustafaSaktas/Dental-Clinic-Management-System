@@ -31,6 +31,28 @@ public static class ThemeManager
     public static readonly Font FontSmall = new("Segoe UI", 8.5F, FontStyle.Regular);
     public static readonly Font FontKpi = new("Segoe UI", 22F, FontStyle.Bold);
 
+    private static readonly Lazy<Icon?> CachedAppIcon = new(() =>
+    {
+        try
+        {
+            using var stream = typeof(ThemeManager).Assembly.GetManifestResourceStream("DentaCare.Resources.dentacare.ico");
+            if (stream is not null)
+                return new Icon(stream);
+
+            return Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        }
+        catch
+        {
+            return null;
+        }
+    });
+
+    public static void ApplyAppIcon(Form form)
+    {
+        if (CachedAppIcon.Value is { } icon)
+            form.Icon = icon;
+    }
+
     public static Button CreatePrimaryButton(string text, int width = 140, int height = 38)
     {
         var btn = new Button

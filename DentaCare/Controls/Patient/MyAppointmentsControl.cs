@@ -7,7 +7,9 @@ namespace DentaCare.Controls.Patient;
 public class MyAppointmentsControl : UserControl
 {
     private readonly ComboBox _cmbFilter;
+    private readonly TextBox _txtSearch;
     private readonly DataGridView _grid;
+    private List<Appointment> _allRows = [];
     private List<Appointment> _rows = [];
 
     public MyAppointmentsControl()
@@ -19,27 +21,45 @@ public class MyAppointmentsControl : UserControl
         card.Dock = DockStyle.Fill;
 
         var topBar = new Panel { Dock = DockStyle.Top, Height = 52 };
-        topBar.Controls.Add(new Label
+
+        var filterFlow = new FlowLayoutPanel
         {
-            Text = "Filter by Status:",
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            WrapContents = false,
+            Padding = new Padding(0, 4, 0, 0)
+        };
+
+        filterFlow.Controls.Add(new Label
+        {
+            Text = "Status:",
             Font = ThemeManager.FontBodyBold,
             ForeColor = ThemeManager.TextPrimary,
-            Location = new Point(0, 10),
-            AutoSize = true
+            AutoSize = true,
+            Margin = new Padding(0, 7, 6, 0)
         });
 
         _cmbFilter = new ComboBox
         {
-            Location = new Point(120, 6),
-            Width = 170,
+            Width = 118,
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Font = ThemeManager.FontBody
+            Font = ThemeManager.FontBody,
+            Margin = new Padding(0, 2, 10, 0)
         };
         _cmbFilter.Items.Add("All");
         foreach (var status in Enum.GetValues<AppointmentStatus>())
             _cmbFilter.Items.Add(status.ToString());
         _cmbFilter.SelectedIndex = 0;
         _cmbFilter.SelectedIndexChanged += (_, _) => RefreshData();
+
+        _txtSearch = ThemeManager.CreateInputTextBox();
+        _txtSearch.Width = 180;
+        _txtSearch.PlaceholderText = "Search dentist, reason...";
+        _txtSearch.Margin = new Padding(0, 2, 0, 0);
+        _txtSearch.TextChanged += (_, _) => ApplyFilters();
+
+        filterFlow.Controls.Add(_cmbFilter);
+        filterFlow.Controls.Add(_txtSearch);
 
         var actionFlow = new FlowLayoutPanel
         {
@@ -50,20 +70,20 @@ public class MyAppointmentsControl : UserControl
             Padding = new Padding(0, 4, 0, 0)
         };
 
-        var btnCancel = ThemeManager.CreateDangerButton("Cancel Selected", 138, 34);
-        btnCancel.Margin = new Padding(8, 0, 0, 0);
+        var btnCancel = ThemeManager.CreateDangerButton("Cancel Selected", 122, 34);
+        btnCancel.Margin = new Padding(6, 0, 0, 0);
         btnCancel.Click += BtnCancel_Click;
 
-        var btnReschedule = ThemeManager.CreatePrimaryButton("Reschedule", 122, 34);
-        btnReschedule.Margin = new Padding(8, 0, 0, 0);
+        var btnReschedule = ThemeManager.CreatePrimaryButton("Reschedule", 104, 34);
+        btnReschedule.Margin = new Padding(6, 0, 0, 0);
         btnReschedule.Click += BtnReschedule_Click;
 
-        var btnRefresh = ThemeManager.CreateSecondaryButton("Refresh", 96, 34);
-        btnRefresh.Margin = new Padding(8, 0, 0, 0);
+        var btnRefresh = ThemeManager.CreateSecondaryButton("Refresh", 80, 34);
+        btnRefresh.Margin = new Padding(6, 0, 0, 0);
         btnRefresh.Click += (_, _) => RefreshData();
 
         actionFlow.Controls.AddRange([btnCancel, btnReschedule, btnRefresh]);
-        topBar.Controls.Add(_cmbFilter);
+        topBar.Controls.Add(filterFlow);
         topBar.Controls.Add(actionFlow);
 
         _grid = ThemeManager.CreateStyledGrid();
@@ -97,7 +117,21 @@ public class MyAppointmentsControl : UserControl
         if (_cmbFilter.SelectedIndex > 0 && Enum.TryParse<AppointmentStatus>(_cmbFilter.SelectedItem?.ToString(), out var parsed))
             filter = parsed;
 
-        _rows = AppServices.Appointments.GetPatientAppointments(SessionManager.CurrentUser.Id, filter).ToList();
+        _allRows = AppServices.Appointments.GetPatientAppointments(SessionManager.CurrentUser.Id, filter).ToList();
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        string query = _txtSearch.Text.Trim();
+        _rows = string.IsNullOrEmpty(query)
+            ? _allRows
+            : _allRows.Where(a =>
+                a.DentistName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                a.Reason.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                a.Room.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                $"#{a.Id}".Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
         _grid.Rows.Clear();
         foreach (var a in _rows)
             _grid.Rows.Add($"#{a.Id}", a.TimeDisplay, a.DentistName, a.Room, a.Reason, a.Status.ToString());

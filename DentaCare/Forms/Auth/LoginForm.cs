@@ -15,6 +15,7 @@ public class LoginForm : Form
     public LoginForm()
     {
         Text = "DentaCare - Sign In";
+        ThemeManager.ApplyAppIcon(this);
         ClientSize = new Size(900, 550);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;

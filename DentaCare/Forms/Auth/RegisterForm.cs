@@ -19,6 +19,7 @@ public class RegisterForm : Form
     public RegisterForm()
     {
         Text = "DentaCare - Patient Registration";
+        ThemeManager.ApplyAppIcon(this);
         ClientSize = new Size(480, 620);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
