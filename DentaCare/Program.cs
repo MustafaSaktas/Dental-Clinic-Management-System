@@ -1,3 +1,4 @@
+using DentaCare.Data;
 using DentaCare.Forms.Auth;
 using DentaCare.Helpers;
 using DentaCare.Services.Mock;
@@ -10,6 +11,21 @@ internal static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
+
+        try
+        {
+            DatabaseInitializer.Initialize();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceError(ex.ToString());
+            MessageBox.Show(
+                "DentaCare could not prepare its local database. Check your disk space and folder permissions, then restart the application. If the problem continues, contact support.",
+                "DentaCare - Startup Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            return;
+        }
 
         // Register services.
         // BACKEND TEAM: Replace these Mock* instances with your SQLite-backed

@@ -14,9 +14,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\dentacare.ico" />
-    <Folder Include="Data\" />
     <Folder Include="Repositories\" />
-    <Folder Include="Resources\Database\" />
+    <None Update="Resources\Database\schema.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
