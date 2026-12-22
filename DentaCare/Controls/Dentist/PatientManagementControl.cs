@@ -134,12 +134,12 @@ public class PatientManagementControl : UserControl
         _gridTreatments.Rows.Clear();
         if (_gridPatients.CurrentRow is null || _gridPatients.CurrentRow.Index >= _patients.Count)
         {
-            _lblSelectedPatient.Text = "Patient Treatment History";
+            Language.Set(_lblSelectedPatient, "Patient Treatment History");
             return;
         }
 
         var patient = _patients[_gridPatients.CurrentRow.Index];
-        _lblSelectedPatient.Text = $"Treatment History — {patient.FullName}";
+        Language.Bind(_lblSelectedPatient, () => Language.Format("Treatment History — {0}", patient.FullName));
         var records = AppServices.Treatments.GetPatientTreatments(patient.PatientId);
         foreach (var t in records)
             _gridTreatments.Rows.Add(t.AppointmentDate.ToString("dd MMM yyyy"), t.ProcedureName, t.ToothNumber, t.Notes);

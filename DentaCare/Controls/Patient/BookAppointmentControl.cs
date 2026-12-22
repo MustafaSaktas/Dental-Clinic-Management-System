@@ -61,7 +61,7 @@ public class BookAppointmentControl : UserControl
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = new Font("Segoe UI", 10F)
         };
-        _cmbDentist.SelectedIndexChanged += (_, _) => { if (!_suppressEvents) LoadSlots(); };
+        _cmbDentist.SelectedIndexChanged += (_, _) => { if (!_suppressEvents && !Language.FormattingItems) LoadSlots(); };
 
         // Date picker
         var lblDate = new Label
@@ -81,7 +81,7 @@ public class BookAppointmentControl : UserControl
             MinDate = DateTime.Today,
             Font = new Font("Segoe UI", 10F)
         };
-        _dtpDate.ValueChanged += (_, _) => { if (!_suppressEvents) LoadSlots(); };
+        _dtpDate.ValueChanged += (_, _) => { if (!_suppressEvents && !Language.FormattingItems) LoadSlots(); };
 
         // Available slots section
         var lblSlotsTitle = new Label
@@ -193,7 +193,7 @@ public class BookAppointmentControl : UserControl
         _suppressEvents = true;
         try
         {
-            _lblMessage.Text = "";
+            Language.Set(_lblMessage, "");
             _cmbDentist.Items.Clear();
             var dentists = AppServices.Dentists.GetAllDentists();
             foreach (var d in dentists)
@@ -216,7 +216,7 @@ public class BookAppointmentControl : UserControl
     private void LoadSlots()
     {
         _selectedSlot = null;
-        _lblSelectedSlot.Text = "Selected Slot: None";
+        Language.Set(_lblSelectedSlot, "Selected Slot: None");
         _slotButtons.Clear();
         while (_slotFlow.Controls.Count > 0)
             _slotFlow.Controls[0].Dispose();
@@ -238,6 +238,7 @@ public class BookAppointmentControl : UserControl
                 AutoSize = true,
                 Padding = new Padding(8, 12, 8, 8)
             });
+            Language.Apply(_slotFlow);
             return;
         }
 
@@ -263,7 +264,7 @@ public class BookAppointmentControl : UserControl
             {
                 btn.Enabled = false;
                 btn.Cursor = Cursors.Default;
-                btn.AccessibleName = $"{slot.TimeRangeDisplay} Booked";
+                Language.Apply(btn);
                 btn.FlatAppearance.BorderColor = ThemeManager.Danger;
                 btn.Paint += (_, e) =>
                 {
@@ -277,7 +278,7 @@ public class BookAppointmentControl : UserControl
             btn.Click += (_, _) =>
             {
                 _selectedSlot = slot;
-                _lblSelectedSlot.Text = $"Selected Slot: {slot.FullDisplay} ({dentist.FullName})";
+                Language.Bind(_lblSelectedSlot, () => Language.Format("Selected Slot: {0} ({1})", slot.FullDisplay, dentist.FullName));
                 foreach (var b in _slotButtons)
                 {
                     bool selected = b == btn;
@@ -331,6 +332,6 @@ public class BookAppointmentControl : UserControl
     private void ShowMessage(string text, bool isError)
     {
         _lblMessage.ForeColor = isError ? ThemeManager.Danger : ThemeManager.Success;
-        _lblMessage.Text = text;
+        Language.Set(_lblMessage, text);
     }
 }

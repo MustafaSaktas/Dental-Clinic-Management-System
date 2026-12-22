@@ -19,6 +19,9 @@ public class BarChartControl : ScrollableControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BarColor { get; set; } = ThemeManager.Primary;
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<string, string> LabelFormatter { get; init; } = label => label;
+
     public BarChartControl()
     {
         DoubleBuffered = true;
@@ -30,9 +33,15 @@ public class BarChartControl : ScrollableControl
     public void SetData(IReadOnlyList<ChartDataPoint> data)
     {
         _data = data;
+        RefreshLabels();
+    }
+
+    internal void RefreshLabels()
+    {
+        var data = _data;
         // Keep the full labels readable when the chart is narrow.
         int labelWidth = data.Count == 0 ? 0 : data.Max(point =>
-            TextRenderer.MeasureText(point.Label, ThemeManager.FontSmall).Width);
+            TextRenderer.MeasureText(LabelFormatter(point.Label), ThemeManager.FontSmall).Width);
         AutoScrollMinSize = data.Count == 0 ? Size.Empty
             : new Size(PaddingLeft + PaddingRight + (labelWidth + 8) * data.Count, 0);
         AutoScrollPosition = Point.Empty;
@@ -56,7 +65,7 @@ public class BarChartControl : ScrollableControl
         if (!string.IsNullOrEmpty(ChartTitle))
         {
             using var titleBrush = new SolidBrush(ThemeManager.TextPrimary);
-            g.DrawString(ChartTitle, ThemeManager.FontSubheading, titleBrush, 18, 16);
+            g.DrawString(Language.Text(ChartTitle), ThemeManager.FontSubheading, titleBrush, 18, 16);
         }
 
         int chartWidth = Math.Max(ClientSize.Width, AutoScrollMinSize.Width) - PaddingLeft - PaddingRight;
@@ -66,7 +75,7 @@ public class BarChartControl : ScrollableControl
         {
             using var emptyBrush = new SolidBrush(ThemeManager.TextMuted);
             using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString("No data available", ThemeManager.FontBody, emptyBrush, ClientRectangle, sf);
+            g.DrawString(Language.Text("No data available"), ThemeManager.FontBody, emptyBrush, ClientRectangle, sf);
             return;
         }
 
@@ -113,7 +122,7 @@ public class BarChartControl : ScrollableControl
             g.DrawString(point.Value.ToString(), ThemeManager.FontSmall, valueBrush,
                 new RectangleF(x - 10, Math.Max(paddingTop - 16, y - 18), barWidth + 20, 16), centerFormat);
 
-            g.DrawString(point.Label, ThemeManager.FontSmall, labelBrush,
+            g.DrawString(LabelFormatter(point.Label), ThemeManager.FontSmall, labelBrush,
                 new RectangleF(centerX - slotWidth / 2f, paddingTop + chartHeight + 8, slotWidth, paddingBottom - 8), centerFormat);
         }
     }

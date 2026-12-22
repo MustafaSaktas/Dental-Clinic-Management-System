@@ -50,7 +50,7 @@ public class MyAppointmentsControl : UserControl
         foreach (var status in Enum.GetValues<AppointmentStatus>())
             _cmbFilter.Items.Add(status.ToString());
         _cmbFilter.SelectedIndex = 0;
-        _cmbFilter.SelectedIndexChanged += (_, _) => RefreshData();
+        _cmbFilter.SelectedIndexChanged += (_, _) => { if (!Language.FormattingItems) RefreshData(); };
 
         _txtSearch = ThemeManager.CreateInputTextBox();
         _txtSearch.Width = 180;
@@ -177,7 +177,7 @@ public class MyAppointmentsControl : UserControl
         if (!NotificationHelper.Confirm(
             this,
             "Cancel Appointment",
-            $"Cancel your appointment with {selected.DentistName} on {selected.TimeDisplay}?",
+            Language.Format("Cancel your appointment with {0} on {1}?", selected.DentistName, selected.TimeDisplay),
             "Cancel Visit",
             isDanger: true)) return;
 

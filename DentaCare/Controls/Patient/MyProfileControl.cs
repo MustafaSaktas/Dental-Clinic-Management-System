@@ -104,11 +104,15 @@ public class MyProfileControl : UserControl
         {
             var toggle = ThemeManager.CreateSecondaryButton("Show", 72, txt.Height);
             toggle.Font = ThemeManager.FontSmall;
-            toggle.AccessibleName = $"Toggle {label} visibility";
+            Language.Bind(toggle, () =>
+            {
+                toggle.AccessibleName = Language.Format("Toggle {0} visibility", Language.Text(label.TrimEnd(' ', '*')));
+                return Language.Text(txt.UseSystemPasswordChar ? "Show" : "Hide");
+            });
             toggle.Click += (_, _) =>
             {
                 txt.UseSystemPasswordChar = !txt.UseSystemPasswordChar;
-                toggle.Text = txt.UseSystemPasswordChar ? "Show" : "Hide";
+                Language.Apply(toggle);
             };
             parent.Controls.Add(toggle);
             _passwordFields.Add((txt, toggle));
@@ -143,7 +147,7 @@ public class MyProfileControl : UserControl
         {
             input.Clear();
             input.UseSystemPasswordChar = true;
-            toggle.Text = "Show";
+            Language.Apply(toggle);
         }
     }
 

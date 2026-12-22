@@ -122,6 +122,7 @@ public class ScheduleManagementControl : UserControl
             if (e.RowIndex >= 0 && e.RowIndex < _slots.Count && _grid.Columns[e.ColumnIndex].Name == "State")
             {
                 bool booked = _slots[e.RowIndex].IsBooked;
+                e.Value = Language.Text(booked ? "Booked" : "Available");
                 e.CellStyle!.ForeColor = booked ? ThemeManager.Warning : ThemeManager.Success;
                 e.CellStyle.Font = ThemeManager.FontBodyBold;
             }
@@ -140,7 +141,8 @@ public class ScheduleManagementControl : UserControl
     private void LoadSlots(bool showAll = false)
     {
         if (SessionManager.CurrentUser is null) return;
-        _lblViewMode.Text = showAll ? "Showing: All Days" : $"Showing: {_dtpDate.Value:dd MMM yyyy}";
+        Language.Bind(_lblViewMode, () => showAll ? Language.Text("Showing: All Days")
+            : Language.Format("Showing: {0}", _dtpDate.Value.ToString("dd MMM yyyy", Language.Culture)));
         _slots = AppServices.Availability
             .GetSlotsForDentist(SessionManager.CurrentUser.Id, showAll ? null : _dtpDate.Value.Date)
             .OrderByDescending(s => s.SlotStart)

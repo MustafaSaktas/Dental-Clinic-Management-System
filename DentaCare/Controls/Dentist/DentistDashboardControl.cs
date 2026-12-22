@@ -58,6 +58,7 @@ public class DentistDashboardControl : UserControl
         {
             Dock = DockStyle.Fill,
             ChartTitle = "Appointments (Last 7 Days)",
+            LabelFormatter = Language.Weekday,
             BarColor = ThemeManager.Primary,
             Margin = new Padding(0, 0, 12, 0)
         };

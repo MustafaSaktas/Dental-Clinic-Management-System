@@ -95,13 +95,15 @@ public class TreatmentHistoryControl : UserControl
         if (_grid.CurrentRow is null || _grid.CurrentRow.Index >= _rows.Count)
         {
             _lblNotes.ForeColor = ThemeManager.TextMuted;
-            _lblNotes.Text = "No treatment selected.";
+            Language.Set(_lblNotes, "No treatment selected.");
             return;
         }
 
         var t = _rows[_grid.CurrentRow.Index];
         _lblNotes.ForeColor = ThemeManager.TextPrimary;
-        _lblNotes.Text = $"{t.ProcedureName} (Tooth: {t.ToothNumber}) — {t.DentistName}, {t.AppointmentDate:dd MMM yyyy}\n\n" +
-                         (string.IsNullOrWhiteSpace(t.Notes) ? "No additional notes recorded." : t.Notes);
+        Language.Bind(_lblNotes, () =>
+            $"{t.ProcedureName} ({Language.Text("Tooth")}: {t.ToothNumber}) — {t.DentistName}, " +
+            t.AppointmentDate.ToString("dd MMM yyyy", Language.Culture) + "\n\n" +
+            (string.IsNullOrWhiteSpace(t.Notes) ? Language.Text("No additional notes recorded.") : t.Notes));
     }
 }

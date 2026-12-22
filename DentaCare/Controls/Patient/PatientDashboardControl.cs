@@ -142,14 +142,16 @@ public class PatientDashboardControl : UserControl
         if (summary.NextAppointment is { } next)
         {
             _lblNextDetails.ForeColor = ThemeManager.TextPrimary;
-            _lblNextDetails.Text = $"{next.SlotStart:dddd, dd MMM yyyy  HH:mm} - {next.SlotEnd:HH:mm}   •   " +
-                                   $"{next.DentistName} ({next.DentistSpecialty}, Room {next.Room})\n" +
-                                   $"Reason: {next.Reason}   •   Status: {next.Status}";
+            Language.Bind(_lblNextDetails, () =>
+                next.SlotStart.ToString("dddd, dd MMM yyyy  HH:mm", Language.Culture) +
+                $" - {next.SlotEnd:HH:mm}   •   {next.DentistName} " +
+                $"({Language.Specialty(next.DentistSpecialty, next.Room)})\n" +
+                Language.Format("Reason: {0}   •   Status: {1}", next.Reason, Language.Text(next.Status.ToString())));
         }
         else
         {
             _lblNextDetails.ForeColor = ThemeManager.TextMuted;
-            _lblNextDetails.Text = "You have no upcoming appointments. Click \"+ Book Appointment\" to schedule a visit.";
+            Language.Set(_lblNextDetails, "You have no upcoming appointments. Click \"+ Book Appointment\" to schedule a visit.");
         }
 
         _rows = AppServices.Appointments.GetPatientAppointments(patientId).Take(6).ToList();

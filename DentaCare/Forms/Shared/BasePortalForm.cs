@@ -52,7 +52,7 @@ public abstract class BasePortalForm : Form
             Text = portalSubtitle,
             Font = new Font("Segoe UI", 8F, FontStyle.Bold),
             ForeColor = ColorTranslator.FromHtml("#5EEAD4"),
-            Location = new Point(22, 54),
+            Location = new Point(22, 61),
             AutoSize = true
         });
 
@@ -145,7 +145,12 @@ public abstract class BasePortalForm : Form
 
         Controls.Add(mainArea);
         Controls.Add(sidebar);
+        Language.AddSelector(this, brandBox, new Point(148, 55));
+        _lblUserBadge.Tag = "user";
+        Language.Bind(lblDate, () => DateTime.Now.ToString("ddd, dd MMM yyyy", Language.Culture));
     }
+
+    protected void LocalizeBadge(Func<string> caption) => Language.Bind(_lblUserBadge, caption);
 
     protected void SetUserBadgeText(string text) => _lblUserBadge.Text = text;
 
@@ -166,16 +171,18 @@ public abstract class BasePortalForm : Form
             btn.Click += (_, _) => NavigateTo(key);
             _navPanel.Controls.Add(btn);
         }
+        Language.Apply(this);
     }
 
     protected void NavigateTo(string key)
     {
         if (!_pages.TryGetValue(key, out var item)) return;
         ThemeManager.SetSidebarButtonActive(item.Btn, _navButtons);
-        _lblPageTitle.Text = item.Title;
+        Language.Set(_lblPageTitle, item.Title);
         _contentHost.Controls.Clear();
         item.Page.Dock = DockStyle.Fill;
         _contentHost.Controls.Add(item.Page);
+        Language.Apply(item.Page);
         item.Refresh();
     }
 }

@@ -62,7 +62,7 @@ public class AppointmentManagementControl : UserControl
         foreach (var s in Enum.GetValues<AppointmentStatus>())
             _cmbFilter.Items.Add(s.ToString());
         _cmbFilter.SelectedIndex = 0;
-        _cmbFilter.SelectedIndexChanged += (_, _) => RefreshData();
+        _cmbFilter.SelectedIndexChanged += (_, _) => { if (!Language.FormattingItems) RefreshData(); };
 
         filterFlow.Controls.Add(_cmbFilter);
 
@@ -102,6 +102,7 @@ public class AppointmentManagementControl : UserControl
         _cmbDateFilter.SelectedIndex = 0;
         _cmbDateFilter.SelectedIndexChanged += (_, _) =>
         {
+            if (Language.FormattingItems) return;
             _dtpDate.Visible = _cmbDateFilter.SelectedItem?.ToString() == "Specific Date";
             ApplyFilters();
         };

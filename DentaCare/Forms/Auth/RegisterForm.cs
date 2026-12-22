@@ -81,7 +81,7 @@ public class RegisterForm : Form
             catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
             {
                 _lblUsernameStatus.ForeColor = ThemeManager.Danger;
-                _lblUsernameStatus.Text = "Cannot check username. Please try again.";
+                Language.Set(_lblUsernameStatus, "Cannot check username. Please try again.");
                 SetCreateButtonEnabled(false);
             }
         };
@@ -112,6 +112,7 @@ public class RegisterForm : Form
         btnCancel.Click += (_, _) => Close();
 
         Controls.AddRange([header, _lblError, _btnCreate, btnCancel]);
+        Language.Apply(this);
     }
 
     private TextBox AddLabeledField(string label, ref int y, int x, int width, bool isPassword = false)
@@ -134,13 +135,17 @@ public class RegisterForm : Form
         {
             var toggle = ThemeManager.CreateSecondaryButton("Show", 72, txt.Height);
             toggle.Font = ThemeManager.FontSmall;
-            toggle.AccessibleName = $"Toggle {label.TrimEnd(' ', '*')} visibility";
+            Language.Bind(toggle, () =>
+            {
+                toggle.AccessibleName = Language.Format("Toggle {0} visibility", Language.Text(label.TrimEnd(' ', '*')));
+                return Language.Text(txt.UseSystemPasswordChar ? "Show" : "Hide");
+            });
             txt.Width = width - toggle.Width - 8;
             toggle.Location = new Point(txt.Right + 8, txt.Top);
             toggle.Click += (_, _) =>
             {
                 txt.UseSystemPasswordChar = !txt.UseSystemPasswordChar;
-                toggle.Text = txt.UseSystemPasswordChar ? "Show" : "Hide";
+                Language.Apply(toggle);
             };
             Controls.Add(toggle);
         }
@@ -155,7 +160,7 @@ public class RegisterForm : Form
         if (string.IsNullOrEmpty(username))
         {
             _lblUsernameStatus.ForeColor = ThemeManager.TextMuted;
-            _lblUsernameStatus.Text = "3–20 characters: letters, numbers, '.', '_', '-' (no spaces).";
+            Language.Set(_lblUsernameStatus, "3–20 characters: letters, numbers, '.', '_', '-' (no spaces).");
             SetCreateButtonEnabled(true);
             return;
         }
@@ -163,7 +168,7 @@ public class RegisterForm : Form
         if (!ValidationHelper.IsValidUsername(username))
         {
             _lblUsernameStatus.ForeColor = ThemeManager.Danger;
-            _lblUsernameStatus.Text = "✕ Use 3–20 chars: letters, numbers, '.', '_', '-' only (no spaces).";
+            Language.Set(_lblUsernameStatus, "✕ Use 3–20 chars: letters, numbers, '.', '_', '-' only (no spaces).");
             SetCreateButtonEnabled(false);
             return;
         }
@@ -171,15 +176,15 @@ public class RegisterForm : Form
         if (!AppServices.Auth.IsUsernameAvailable(username))
         {
             var suggestions = SuggestAvailableUsernames(username);
-            string suggestionText = suggestions.Count > 0 ? $" Try: {string.Join(", ", suggestions)}" : "";
+            string suggestionText = suggestions.Count > 0 ? Language.Format(" Try: {0}", string.Join(", ", suggestions)) : "";
             _lblUsernameStatus.ForeColor = ThemeManager.Danger;
-            _lblUsernameStatus.Text = $"✕ Username is already taken.{suggestionText}";
+            Language.Set(_lblUsernameStatus, Language.Format("✕ Username is already taken.{0}", suggestionText));
             SetCreateButtonEnabled(false);
             return;
         }
 
         _lblUsernameStatus.ForeColor = ThemeManager.Success;
-        _lblUsernameStatus.Text = "✓ Username is available.";
+        Language.Set(_lblUsernameStatus, "✓ Username is available.");
         SetCreateButtonEnabled(true);
     }
 
@@ -208,7 +213,7 @@ public class RegisterForm : Form
     {
         try
         {
-            _lblError.Text = "";
+            Language.Set(_lblError, "");
             string fullName = string.Join(" ", _txtFullName.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
             string username = _txtUsername.Text.Trim();
             string email = _txtEmail.Text.Trim();
@@ -218,44 +223,44 @@ public class RegisterForm : Form
 
             if (!ValidationHelper.IsValidFullName(fullName))
             {
-                _lblError.Text = ValidationHelper.NameError;
+                Language.Set(_lblError, ValidationHelper.NameError);
                 _txtFullName.Focus();
                 return;
             }
             if (!ValidationHelper.IsValidUsername(username))
             {
-                _lblError.Text = "Username must be 3–20 chars (letters, numbers, '.', '_', '-').";
+                Language.Set(_lblError, "Username must be 3–20 chars (letters, numbers, '.', '_', '-').");
                 _txtUsername.Focus();
                 return;
             }
             if (!AppServices.Auth.IsUsernameAvailable(username))
             {
                 CheckUsernameAvailability();
-                _lblError.Text = "This username is already taken. Please choose another one.";
+                Language.Set(_lblError, "This username is already taken. Please choose another one.");
                 _txtUsername.Focus();
                 return;
             }
             if (!ValidationHelper.IsValidEmail(email))
             {
-                _lblError.Text = "Please enter a valid email address.";
+                Language.Set(_lblError, "Please enter a valid email address.");
                 _txtEmail.Focus();
                 return;
             }
             if (!ValidationHelper.IsValidPhone(phone))
             {
-                _lblError.Text = ValidationHelper.PhoneError;
+                Language.Set(_lblError, ValidationHelper.PhoneError);
                 _txtPhone.Focus();
                 return;
             }
             if (!ValidationHelper.IsValidPassword(password))
             {
-                _lblError.Text = "Password must be at least 4 characters.";
+                Language.Set(_lblError, "Password must be at least 4 characters.");
                 _txtPassword.Focus();
                 return;
             }
             if (password != confirm)
             {
-                _lblError.Text = "Passwords do not match.";
+                Language.Set(_lblError, "Passwords do not match.");
                 _txtConfirm.Focus();
                 return;
             }
@@ -264,7 +269,7 @@ public class RegisterForm : Form
             if (!result.Success)
             {
                 CheckUsernameAvailability();
-                _lblError.Text = result.Message;
+                Language.Set(_lblError, result.Message);
                 return;
             }
 
@@ -275,7 +280,7 @@ public class RegisterForm : Form
         }
         catch (Exception)
         {
-            _lblError.Text = "Unable to register. Check database access and try again.";
+            Language.Set(_lblError, "Unable to register. Check database access and try again.");
         }
     }
 }

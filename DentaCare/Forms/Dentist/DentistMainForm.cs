@@ -27,6 +27,7 @@ public class DentistMainForm : BasePortalForm
             ("Schedule", "Schedule", schedule, schedule.RefreshData),
             ("Reports", "Reports", reports, reports.RefreshData));
 
+        LocalizeBadge(BuildDentistBadge);
         NavigateTo("Dashboard");
     }
 
@@ -36,6 +37,6 @@ public class DentistMainForm : BasePortalForm
         var profile = SessionManager.CurrentUser != null
             ? AppServices.Dentists.GetDentistProfile(SessionManager.CurrentUser.Id)
             : null;
-        return profile is not null ? $"{name} • Room {profile.Room}" : name;
+        return string.IsNullOrWhiteSpace(profile?.Room) ? name : Language.Format("{0} • Room {1}", name, profile.Room);
     }
 }

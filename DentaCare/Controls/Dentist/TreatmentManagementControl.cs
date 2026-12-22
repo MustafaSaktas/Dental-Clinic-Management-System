@@ -61,7 +61,10 @@ public class TreatmentManagementControl : UserControl
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = ThemeManager.FontBody
         };
-        _cmbAppointment.SelectedIndexChanged += (_, _) => LoadExistingForSelectedAppointment();
+        _cmbAppointment.SelectedIndexChanged += (_, _) =>
+        {
+            if (!Language.FormattingItems) LoadExistingForSelectedAppointment();
+        };
         formCard.Controls.Add(_cmbAppointment);
         y += 42;
 
@@ -161,6 +164,8 @@ public class TreatmentManagementControl : UserControl
         _grid.Columns["Procedure"]!.FillWeight = 115;
         _grid.Columns.Add("Tooth", "Tooth #");
         _grid.Columns["Tooth"]!.FillWeight = 55;
+        _grid.Columns["Tooth"]!.MinimumWidth = 82;
+        _grid.Columns["Date"]!.MinimumWidth = 108;
         _grid.Columns.Add("Notes", "Notes");
         _grid.Columns["Notes"]!.FillWeight = 140;
         _grid.CellClick += (_, e) =>
@@ -269,7 +274,7 @@ public class TreatmentManagementControl : UserControl
         }
 
         var t = _treatments[_grid.CurrentRow.Index];
-        if (!NotificationHelper.Confirm(this, "Delete Treatment", $"Delete treatment \"{t.ProcedureName}\" for {t.PatientName}?", "Delete", isDanger: true)) return;
+        if (!NotificationHelper.Confirm(this, "Delete Treatment", Language.Format("Delete treatment \"{0}\" for {1}?", t.ProcedureName, t.PatientName), "Delete", isDanger: true)) return;
 
         var res = AppServices.Treatments.DeleteTreatment(t.Id, SessionManager.CurrentUser.Id);
         NotificationHelper.ShowResult(this, res.Success, res.Message, "Treatment Deleted", "Error");

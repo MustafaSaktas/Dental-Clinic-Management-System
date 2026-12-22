@@ -39,7 +39,7 @@ public static class NotificationHelper
         var parentForm = owner?.FindForm();
         using var dialog = new Form
         {
-            Text = title,
+            Text = Language.Text(title),
             ClientSize = new Size(420, 185),
             FormBorderStyle = FormBorderStyle.None,
             StartPosition = parentForm != null ? FormStartPosition.CenterParent : FormStartPosition.CenterScreen,
@@ -63,7 +63,7 @@ public static class NotificationHelper
 
         var lblTitle = new Label
         {
-            Text = title,
+            Text = Language.Text(title),
             Font = ThemeManager.FontHeading,
             ForeColor = ThemeManager.TextPrimary,
             Location = new Point(24, 22),
@@ -72,7 +72,7 @@ public static class NotificationHelper
 
         var lblMsg = new Label
         {
-            Text = message,
+            Text = Language.Text(message),
             Font = ThemeManager.FontBody,
             ForeColor = ThemeManager.TextMuted,
             Location = new Point(24, 58),
@@ -80,12 +80,12 @@ public static class NotificationHelper
         };
 
         var btnConfirm = isDanger
-            ? ThemeManager.CreateDangerButton(confirmText, 120, 36)
-            : ThemeManager.CreatePrimaryButton(confirmText, 120, 36);
+            ? ThemeManager.CreateDangerButton(Language.Text(confirmText), 120, 36)
+            : ThemeManager.CreatePrimaryButton(Language.Text(confirmText), 120, 36);
         btnConfirm.Location = new Point(276, 128);
         btnConfirm.DialogResult = DialogResult.Yes;
 
-        var btnCancel = ThemeManager.CreateSecondaryButton("Cancel", 104, 36);
+        var btnCancel = ThemeManager.CreateSecondaryButton(Language.Text("Cancel"), 104, 36);
         btnCancel.Location = new Point(160, 128);
         btnCancel.DialogResult = DialogResult.No;
 
@@ -175,7 +175,7 @@ public static class NotificationHelper
 
             var lblTitle = new Label
             {
-                Text = title,
+                Text = Language.Text(title),
                 Font = ThemeManager.FontBodyBold,
                 ForeColor = ThemeManager.TextPrimary,
                 Location = new Point(62, 16),
@@ -184,11 +184,11 @@ public static class NotificationHelper
 
             var lblMsg = new Label
             {
-                Text = message,
+                Text = Language.Text(message),
                 Font = ThemeManager.FontSmall,
                 ForeColor = ThemeManager.TextMuted,
                 Location = new Point(62, 37),
-                Size = new Size(256, 30)
+                Size = new Size(256, 38)
             };
 
             var btnClose = new Label

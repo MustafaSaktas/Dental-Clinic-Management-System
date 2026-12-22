@@ -38,7 +38,9 @@ internal sealed class InitialSetupForm : Form
             var name = AddLabel(dentist.FullName, 28, y);
             name.Font = ThemeManager.FontHeading;
             name.ForeColor = ThemeManager.Primary;
-            AddLabel($"Username: {dentist.Username}     Specialty: {dentist.Specialty}", 28, y + 30);
+            var details = AddLabel("", 28, y + 30);
+            Language.Bind(details, () => Language.Format("Username: {0}     Specialty: {1}",
+                dentist.Username, Language.Text(dentist.Specialty)));
             var password = AddPassword("Password", 28, y + 62);
             var confirm = AddPassword("Confirm password", 302, y + 62);
             fields.Add((dentist.Username, password, confirm));
@@ -65,6 +67,8 @@ internal sealed class InitialSetupForm : Form
         AcceptButton = complete;
         CancelButton = exit;
         ClientSize = new Size(580, y + 150);
+        Language.AddSelector(this, this, new Point(480, y - 2));
+        Language.Apply(this);
     }
 
     private Label AddLabel(string text, int x, int y)
@@ -94,13 +98,13 @@ internal sealed class InitialSetupForm : Form
             string password = field.Password.Text;
             if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
             {
-                error.Text = $"Enter at least 8 characters for {field.Username}.";
+                Language.Bind(error, () => Language.Format("Enter at least 8 characters for {0}.", field.Username));
                 field.Password.Focus();
                 return;
             }
             if (password != field.Confirm.Text)
             {
-                error.Text = $"Passwords do not match for {field.Username}.";
+                Language.Bind(error, () => Language.Format("Passwords do not match for {0}.", field.Username));
                 field.Confirm.Focus();
                 return;
             }
@@ -114,11 +118,11 @@ internal sealed class InitialSetupForm : Form
         }
         catch (DatabaseSeeder.SetupException ex)
         {
-            error.Text = ex.Message;
+            Language.Set(error, ex.Message);
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
-            error.Text = "Setup could not be saved. Check database access and try again.";
+            Language.Set(error, "Setup could not be saved. Check database access and try again.");
         }
     }
 }

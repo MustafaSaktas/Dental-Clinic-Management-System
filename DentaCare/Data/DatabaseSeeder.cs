@@ -53,7 +53,7 @@ internal class DatabaseSeeder(Func<SqliteConnection> createConnection)
                 {
                     if (reader.GetString(1) != "Dentist")
                         throw new SetupException(
-                            $"The username '{dentist.Username}' belongs to a different role. Contact the clinic administrator.");
+                            Language.Format("The username '{0}' belongs to a different role. Contact the clinic administrator.", dentist.Username));
                     if (!reader.IsDBNull(2))
                         continue;
 
@@ -68,7 +68,7 @@ internal class DatabaseSeeder(Func<SqliteConnection> createConnection)
                     continue;
                 if (!passwords.TryGetValue(dentist.Username, out var password) ||
                     string.IsNullOrWhiteSpace(password) || password.Length < 8)
-                    throw new SetupException($"Enter at least 8 characters for {dentist.Username}.");
+                    throw new SetupException(Language.Format("Enter at least 8 characters for {0}.", dentist.Username));
 
                 userId = InsertDentist(command, dentist, password);
             }

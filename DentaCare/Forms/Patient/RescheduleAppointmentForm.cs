@@ -20,7 +20,7 @@ public class RescheduleAppointmentForm : Form
     {
         _appointment = appointment;
 
-        Text = $"Reschedule Appointment #{appointment.Id}";
+        Text = Language.Format("Reschedule Appointment #{0}", appointment.Id);
         ThemeManager.ApplyAppIcon(this);
         ClientSize = new Size(480, 465);
         StartPosition = FormStartPosition.CenterParent;
@@ -46,7 +46,7 @@ public class RescheduleAppointmentForm : Form
         });
         header.Controls.Add(new Label
         {
-            Text = $"Current: {appointment.TimeDisplay}  •  {appointment.DentistName}",
+            Text = Language.Format("Current: {0}  •  {1}", appointment.TimeDisplay, appointment.DentistName),
             Font = ThemeManager.FontSmall,
             ForeColor = ColorTranslator.FromHtml("#BAE6FD"),
             Location = new Point(26, 44),
@@ -148,6 +148,7 @@ public class RescheduleAppointmentForm : Form
         CancelButton = btnCancel;
 
         Controls.AddRange([header, _cmbDentist, _dtpDate, _cmbSlot, _txtReason, _lblError, lblNote, btnCancel, btnSave]);
+        Language.Apply(this);
         LoadAvailableSlots();
     }
 
@@ -164,7 +165,7 @@ public class RescheduleAppointmentForm : Form
     {
         _cmbSlot.Items.Clear();
         _slots = [];
-        _lblError.Text = "";
+        Language.Set(_lblError, "");
 
         if (_cmbDentist.SelectedItem is not DentistProfile dentist) return;
 
@@ -189,12 +190,12 @@ public class RescheduleAppointmentForm : Form
 
         if (!_cmbSlot.Enabled || _cmbSlot.SelectedIndex < 0 || _cmbSlot.SelectedIndex >= _slots.Count)
         {
-            _lblError.Text = "Please choose a date with an available time slot.";
+            Language.Set(_lblError, "Please choose a date with an available time slot.");
             return;
         }
         if (string.IsNullOrWhiteSpace(_txtReason.Text))
         {
-            _lblError.Text = "Reason for visit cannot be empty.";
+            Language.Set(_lblError, "Reason for visit cannot be empty.");
             return;
         }
 
@@ -208,7 +209,7 @@ public class RescheduleAppointmentForm : Form
         if (!result.Success)
         {
             LoadAvailableSlots();
-            _lblError.Text = result.Message;
+            Language.Set(_lblError, result.Message);
             return;
         }
 

@@ -72,6 +72,7 @@ public class ReportsControl : UserControl
         {
             Dock = DockStyle.Fill,
             ChartTitle = "Appointments by Status",
+            LabelFormatter = Language.Text,
             BarColor = ThemeManager.Primary,
             Margin = new Padding(0, 0, 10, 0)
         };
@@ -130,8 +131,8 @@ public class ReportsControl : UserControl
 
             using var sfd = new SaveFileDialog
             {
-                Title = "Export Report to CSV",
-                Filter = "CSV Files (*.csv)|*.csv",
+                Title = Language.Text("Export Report to CSV"),
+                Filter = Language.Text("CSV Files (*.csv)|*.csv"),
                 FileName = $"DentaCare_Report_{DateTime.Now:yyyy-MM-dd}.csv"
             };
 
@@ -183,7 +184,7 @@ public class ReportsControl : UserControl
 
             // UTF-8 with BOM so Microsoft Excel renders Turkish/special characters properly
             File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-            NotificationHelper.ShowSuccess(this, $"Report exported to {Path.GetFileName(sfd.FileName)}", "Export Complete");
+            NotificationHelper.ShowSuccess(this, Language.Format("Report exported to {0}", Path.GetFileName(sfd.FileName)), "Export Complete");
         }
         catch (Exception)
         {

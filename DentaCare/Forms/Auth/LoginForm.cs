@@ -171,7 +171,7 @@ public class LoginForm : Form
             Font = ThemeManager.FontBodyBold,
             LinkColor = ThemeManager.Primary,
             ActiveLinkColor = ThemeManager.PrimaryHover,
-            Location = new Point(148, 396),
+            Location = new Point(158, 396),
             AutoSize = true
         };
         lnkRegister.LinkClicked += (_, _) =>
@@ -207,26 +207,28 @@ public class LoginForm : Form
 
         Controls.Add(formPanel);
         Controls.Add(brandPanel);
+        Language.AddSelector(this, formPanel, new Point(390, 16));
+        Language.Apply(this);
     }
 
     private void BtnLogin_Click(object? sender, EventArgs e)
     {
         try
         {
-            _lblError.Text = "";
+            Language.Set(_lblError, "");
             string username = _txtUsername.Text.Trim();
             string password = _txtPassword.Text;
 
             if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
-                _lblError.Text = "Please enter both username and password.";
+                Language.Set(_lblError, "Please enter both username and password.");
                 return;
             }
 
             var result = AppServices.Auth.Login(username, password);
             if (!result.Success || result.Data is null)
             {
-                _lblError.Text = result.Message;
+                Language.Set(_lblError, result.Message);
                 return;
             }
 
@@ -246,6 +248,7 @@ public class LoginForm : Form
                 else
                 {
                     _txtPassword.Clear();
+                    Language.Apply(this);
                     Show();
                     _txtUsername.Focus();
                 }
@@ -257,7 +260,7 @@ public class LoginForm : Form
         {
             AppServices.Auth.Logout();
             Show();
-            _lblError.Text = "Unable to open your account. Please try again.";
+            Language.Set(_lblError, "Unable to open your account. Please try again.");
         }
     }
 }

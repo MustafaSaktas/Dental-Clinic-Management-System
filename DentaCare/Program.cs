@@ -13,13 +13,15 @@ internal static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
+        Language.Load(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DentaCare", "language.txt"));
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) =>
         {
             string message = e.Exception is SqliteException or IOException or UnauthorizedAccessException
                 ? "Cannot read local data. Check database access and try again."
                 : "The operation could not be completed. Please try again.";
-            MessageBox.Show(message, "DentaCare", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(Language.Text(message), "DentaCare", MessageBoxButtons.OK, MessageBoxIcon.Error);
         };
 
         try
@@ -29,15 +31,15 @@ internal static class Program
         }
         catch (DatabaseSeeder.SetupException ex)
         {
-            MessageBox.Show(ex.Message, "DentaCare - Clinic Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.Message, Language.Text("DentaCare - Clinic Setup"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Trace.TraceError($"Startup failed: {ex.GetType().Name}");
             MessageBox.Show(
-                "DentaCare could not prepare its local database. Check your disk space and folder permissions, then restart the application. If the problem continues, contact support.",
-                "DentaCare - Startup Error",
+                Language.Text("DentaCare could not prepare its local database. Check your disk space and folder permissions, then restart the application. If the problem continues, contact support."),
+                Language.Text("DentaCare - Startup Error"),
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
             return;

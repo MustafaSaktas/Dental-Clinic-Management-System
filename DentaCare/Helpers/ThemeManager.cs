@@ -136,7 +136,8 @@ public static class ThemeManager
     {
         var btn = new Button
         {
-            Text = "   " + text,
+            Text = text,
+            Padding = new Padding(12, 0, 0, 0),
             Dock = DockStyle.Top,
             Height = 46,
             BackColor = Sidebar,
@@ -187,7 +188,7 @@ public static class ThemeManager
         {
             if (char.IsControl(e.KeyChar) || Allowed(e.KeyChar)) return;
             e.Handled = true;
-            hint.Show(ValidationHelper.PhoneError, input, 0, input.Height, 3500);
+            hint.Show(Language.Text(ValidationHelper.PhoneError), input, 0, input.Height, 3500);
         };
 
         // Reject an invalid paste as a whole, without changing the number.
@@ -201,7 +202,7 @@ public static class ThemeManager
                 int caret = input.SelectionStart;
                 input.Text = previous;
                 input.SelectionStart = Math.Max(0, caret - (text.Length - previous.Length));
-                hint.Show(ValidationHelper.PhoneError, input, 0, input.Height, 3500);
+                hint.Show(Language.Text(ValidationHelper.PhoneError), input, 0, input.Height, 3500);
                 return;
             }
             previous = text;
@@ -261,6 +262,7 @@ public static class ThemeManager
             Dock = DockStyle.Fill
         };
 
+        Language.Bind(lblTitle, () => Language.Text(title).ToUpper(Language.Culture));
         card.Controls.Add(lblSub);
         card.Controls.Add(valueLabel);
         card.Controls.Add(lblTitle);
@@ -328,6 +330,7 @@ public static class ThemeManager
 
     public static void StyleStatusCell(DataGridViewCellFormattingEventArgs e, AppointmentStatus status)
     {
+        e.Value = Language.Text(status.ToString());
         e.CellStyle!.ForeColor = GetStatusColor(status);
         e.CellStyle.Font = FontBodyBold;
     }
