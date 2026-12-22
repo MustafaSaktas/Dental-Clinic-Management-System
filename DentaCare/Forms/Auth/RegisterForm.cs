@@ -130,6 +130,20 @@ public class RegisterForm : Form
         txt.Location = new Point(x, y);
         txt.Width = width;
         Controls.Add(txt);
+        if (isPassword)
+        {
+            var toggle = ThemeManager.CreateSecondaryButton("Show", 72, txt.Height);
+            toggle.Font = ThemeManager.FontSmall;
+            toggle.AccessibleName = $"Toggle {label.TrimEnd(' ', '*')} visibility";
+            txt.Width = width - toggle.Width - 8;
+            toggle.Location = new Point(txt.Right + 8, txt.Top);
+            toggle.Click += (_, _) =>
+            {
+                txt.UseSystemPasswordChar = !txt.UseSystemPasswordChar;
+                toggle.Text = txt.UseSystemPasswordChar ? "Show" : "Hide";
+            };
+            Controls.Add(toggle);
+        }
         y += 38;
         return txt;
     }
