@@ -174,6 +174,40 @@ public static class ThemeManager
         return panel;
     }
 
+    public static void ConfigurePhoneInput(TextBox input)
+    {
+        input.PlaceholderText = "e.g. 0555 123 4567";
+        var hint = new ToolTip();
+        input.Disposed += (_, _) => hint.Dispose();
+        string previous = input.Text;
+
+        // Let users correct old invalid numbers one character at a time.
+        static bool Allowed(char c) => char.IsAsciiDigit(c) || " +()-".Contains(c);
+        input.KeyPress += (_, e) =>
+        {
+            if (char.IsControl(e.KeyChar) || Allowed(e.KeyChar)) return;
+            e.Handled = true;
+            hint.Show(ValidationHelper.PhoneError, input, 0, input.Height, 3500);
+        };
+
+        // Reject an invalid paste as a whole, without changing the number.
+        input.TextChanged += (_, _) =>
+        {
+            string text = input.Text;
+            bool correcting = text.Length < previous.Length && previous.Any(c => !Allowed(c));
+            if (input.Focused && text != previous && !correcting &&
+                (text.Skip(1).Contains('+') || !text.All(Allowed)))
+            {
+                int caret = input.SelectionStart;
+                input.Text = previous;
+                input.SelectionStart = Math.Max(0, caret - (text.Length - previous.Length));
+                hint.Show(ValidationHelper.PhoneError, input, 0, input.Height, 3500);
+                return;
+            }
+            previous = text;
+        };
+    }
+
     public static void ApplyPanelBorder(Panel panel)
     {
         // Resizing can leave the old right and bottom edges inside the new bounds.

@@ -88,6 +88,7 @@ public class RegisterForm : Form
 
         _txtEmail = AddLabeledField("Email Address *", ref y, x, w);
         _txtPhone = AddLabeledField("Phone Number", ref y, x, w);
+        ThemeManager.ConfigurePhoneInput(_txtPhone);
         _txtPassword = AddLabeledField("Password *", ref y, x, w, isPassword: true);
         _txtConfirm = AddLabeledField("Confirm Password *", ref y, x, w, isPassword: true);
 
@@ -201,9 +202,9 @@ public class RegisterForm : Form
             string password = _txtPassword.Text;
             string confirm = _txtConfirm.Text;
 
-            if (fullName.Length < 3)
+            if (!ValidationHelper.IsValidFullName(fullName))
             {
-                _lblError.Text = "Full name must be at least 3 characters.";
+                _lblError.Text = ValidationHelper.NameError;
                 _txtFullName.Focus();
                 return;
             }
@@ -228,7 +229,7 @@ public class RegisterForm : Form
             }
             if (!ValidationHelper.IsValidPhone(phone))
             {
-                _lblError.Text = "Please enter a valid phone number.";
+                _lblError.Text = ValidationHelper.PhoneError;
                 _txtPhone.Focus();
                 return;
             }

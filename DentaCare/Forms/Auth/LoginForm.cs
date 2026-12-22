@@ -217,7 +217,7 @@ public class LoginForm : Form
             string username = _txtUsername.Text.Trim();
             string password = _txtPassword.Text;
 
-            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
                 _lblError.Text = "Please enter both username and password.";
                 return;

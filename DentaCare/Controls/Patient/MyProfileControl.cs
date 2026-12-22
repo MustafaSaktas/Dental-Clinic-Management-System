@@ -47,6 +47,7 @@ public class MyProfileControl : UserControl
         _txtFullName = AddField(infoCard, "Full Name", ref y);
         _txtEmail = AddField(infoCard, "Email Address", ref y);
         _txtPhone = AddField(infoCard, "Phone Number", ref y);
+        ThemeManager.ConfigurePhoneInput(_txtPhone);
 
         var btnSaveInfo = ThemeManager.CreatePrimaryButton("Save Profile", 160, 38);
         btnSaveInfo.Location = new Point(24, y + 12);
@@ -150,14 +151,21 @@ public class MyProfileControl : UserControl
     {
         if (SessionManager.CurrentUser is null) return;
 
-        if (string.IsNullOrWhiteSpace(_txtFullName.Text))
+        if (!ValidationHelper.IsValidFullName(_txtFullName.Text))
         {
-            NotificationHelper.ShowWarning(this, "Full name cannot be empty.", "Validation");
+            NotificationHelper.ShowWarning(this, ValidationHelper.NameError, "Validation");
             return;
         }
         if (!ValidationHelper.IsValidEmail(_txtEmail.Text))
         {
             NotificationHelper.ShowWarning(this, "Please enter a valid email address.", "Validation");
+            return;
+        }
+
+        if (!ValidationHelper.IsValidPhone(_txtPhone.Text))
+        {
+            NotificationHelper.ShowWarning(this, ValidationHelper.PhoneError, "Validation");
+            _txtPhone.Focus();
             return;
         }
 
@@ -170,6 +178,11 @@ public class MyProfileControl : UserControl
     {
         if (SessionManager.CurrentUser is null) return;
 
+        if (string.IsNullOrWhiteSpace(_txtCurrentPass.Text))
+        {
+            NotificationHelper.ShowWarning(this, "Enter your current password.", "Validation");
+            return;
+        }
         if (!ValidationHelper.IsValidPassword(_txtNewPass.Text))
         {
             NotificationHelper.ShowWarning(this, "New password must be at least 4 characters.", "Validation");

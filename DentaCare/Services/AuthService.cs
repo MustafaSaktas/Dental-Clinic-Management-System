@@ -41,12 +41,10 @@ public class AuthService(UserRepository users) : IAuthService
     {
         if (!ValidationHelper.IsValidUsername(username))
             return ServiceResult<User>.Fail("Use 3-20 letters, numbers, dots, underscores or hyphens.");
-        if (string.IsNullOrWhiteSpace(password) || !ValidationHelper.IsValidPassword(password))
+        if (!ValidationHelper.IsValidPassword(password))
             return ServiceResult<User>.Fail(InvalidPassword);
-        if (string.IsNullOrWhiteSpace(fullName) || fullName.Trim().Length < 3)
-            return ServiceResult<User>.Fail("Full name must be at least 3 characters.");
-        if (!ValidationHelper.IsValidEmail(email) || !ValidationHelper.IsValidPhone(phone))
-            return ServiceResult<User>.Fail("Please check your email address and phone number.");
+        if (ProfileError(fullName, email, phone) is string error)
+            return ServiceResult<User>.Fail(error);
 
         var patient = new User
         {
@@ -78,9 +76,8 @@ public class AuthService(UserRepository users) : IAuthService
     {
         if (SessionManager.CurrentUser?.Id != userId)
             return ServiceResult<User>.Fail("Please sign in to your own account.");
-        if (string.IsNullOrWhiteSpace(fullName) || !ValidationHelper.IsValidEmail(email) ||
-            !ValidationHelper.IsValidPhone(phone))
-            return ServiceResult<User>.Fail("Please check your profile details.");
+        if (ProfileError(fullName, email, phone) is string error)
+            return ServiceResult<User>.Fail(error);
 
         try
         {
@@ -99,11 +96,21 @@ public class AuthService(UserRepository users) : IAuthService
         }
     }
 
+    private static string? ProfileError(string fullName, string email, string phone)
+    {
+        if (!ValidationHelper.IsValidFullName(fullName)) return ValidationHelper.NameError;
+        if (!ValidationHelper.IsValidEmail(email)) return "Please enter a valid email address.";
+        if (!ValidationHelper.IsValidPhone(phone)) return ValidationHelper.PhoneError;
+        return null;
+    }
+
     public ServiceResult ChangePassword(int userId, string currentPassword, string newPassword)
     {
         if (SessionManager.CurrentUser?.Id != userId)
             return ServiceResult.Fail("Please sign in to your own account.");
-        if (string.IsNullOrWhiteSpace(newPassword) || !ValidationHelper.IsValidPassword(newPassword))
+        if (string.IsNullOrWhiteSpace(currentPassword))
+            return ServiceResult.Fail("Enter your current password.");
+        if (!ValidationHelper.IsValidPassword(newPassword))
             return ServiceResult.Fail(InvalidPassword);
 
         try
