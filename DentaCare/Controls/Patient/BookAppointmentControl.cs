@@ -86,10 +86,27 @@ public class BookAppointmentControl : UserControl
         // Available slots section
         var lblSlotsTitle = new Label
         {
-            Text = "Available Time Slots",
+            Text = "Time Slots",
             Font = ThemeManager.FontBodyBold,
             ForeColor = ThemeManager.TextPrimary,
             Location = new Point(28, 174),
+            AutoSize = true
+        };
+
+        var availableKey = new Label
+        {
+            Text = "□ Available",
+            Font = ThemeManager.FontBodyBold,
+            ForeColor = ThemeManager.Primary,
+            Location = new Point(150, 174),
+            AutoSize = true
+        };
+        var bookedKey = new Label
+        {
+            Text = "╱ Booked",
+            Font = ThemeManager.FontBodyBold,
+            ForeColor = ThemeManager.Danger,
+            Location = new Point(272, 174),
             AutoSize = true
         };
 
@@ -101,11 +118,7 @@ public class BookAppointmentControl : UserControl
             BackColor = ThemeManager.Background,
             Padding = new Padding(10)
         };
-        _slotFlow.Paint += (_, e) =>
-        {
-            using var pen = new Pen(ThemeManager.Border, 1);
-            e.Graphics.DrawRectangle(pen, 0, 0, _slotFlow.Width - 1, _slotFlow.Height - 1);
-        };
+        ThemeManager.ApplyPanelBorder(_slotFlow);
 
         _lblSelectedSlot = new Label
         {
@@ -126,21 +139,30 @@ public class BookAppointmentControl : UserControl
             AutoSize = true
         };
 
-        _txtReason = new TextBox
+        var reasonFrame = new Panel
         {
             Location = new Point(28, 392),
             Size = new Size(760, 86),
+            Padding = new Padding(2),
+            BackColor = ThemeManager.TextMuted
+        };
+        _txtReason = new TextBox
+        {
+            Dock = DockStyle.Fill,
             Multiline = true,
             Font = new Font("Segoe UI", 10F),
-            BorderStyle = BorderStyle.FixedSingle,
+            BorderStyle = BorderStyle.None,
             PlaceholderText = "e.g., Routine check-up, tooth pain, cleaning, braces consultation..."
         };
+        reasonFrame.Controls.Add(_txtReason);
+        _txtReason.Enter += (_, _) => reasonFrame.BackColor = ThemeManager.Primary;
+        _txtReason.Leave += (_, _) => reasonFrame.BackColor = ThemeManager.TextMuted;
 
         card.Resize += (_, _) =>
         {
             int innerWidth = Math.Max(300, card.ClientSize.Width - 56);
             _slotFlow.Width = innerWidth;
-            _txtReason.Width = innerWidth;
+            reasonFrame.Width = innerWidth;
         };
 
         _lblMessage = new Label
@@ -158,8 +180,8 @@ public class BookAppointmentControl : UserControl
             lblHeader, lblHint,
             lblDentist, _cmbDentist,
             lblDate, _dtpDate,
-            lblSlotsTitle, _slotFlow, _lblSelectedSlot,
-            lblReason, _txtReason,
+            lblSlotsTitle, availableKey, bookedKey, _slotFlow, _lblSelectedSlot,
+            lblReason, reasonFrame,
             _lblMessage, btnSubmit
         ]);
 
@@ -196,11 +218,16 @@ public class BookAppointmentControl : UserControl
         _selectedSlot = null;
         _lblSelectedSlot.Text = "Selected Slot: None";
         _slotButtons.Clear();
-        _slotFlow.Controls.Clear();
+        while (_slotFlow.Controls.Count > 0)
+            _slotFlow.Controls[0].Dispose();
 
         if (_cmbDentist.SelectedItem is not DentistProfile dentist) return;
 
-        var slots = AppServices.Availability.GetAvailableSlots(dentist.UserId, _dtpDate.Value.Date);
+        var now = DateTime.Now;
+        var slots = AppServices.Availability.GetSlotsForDentist(dentist.UserId, _dtpDate.Value.Date)
+            .Where(slot => slot.SlotStart > now)
+            .OrderBy(slot => slot.SlotStart)
+            .ToList();
         if (slots.Count == 0)
         {
             _slotFlow.Controls.Add(new Label
@@ -231,6 +258,22 @@ public class BookAppointmentControl : UserControl
             };
             btn.FlatAppearance.BorderColor = ThemeManager.Primary;
             btn.FlatAppearance.BorderSize = 1;
+            _slotFlow.Controls.Add(btn);
+            if (slot.IsBooked)
+            {
+                btn.Enabled = false;
+                btn.Cursor = Cursors.Default;
+                btn.AccessibleName = $"{slot.TimeRangeDisplay} Booked";
+                btn.FlatAppearance.BorderColor = ThemeManager.Danger;
+                btn.Paint += (_, e) =>
+                {
+                    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using var pen = new Pen(ThemeManager.Danger, 2);
+                    e.Graphics.DrawLine(pen, 4, btn.Height - 5, btn.Width - 5, 4);
+                };
+                continue;
+            }
+
             btn.Click += (_, _) =>
             {
                 _selectedSlot = slot;
@@ -243,7 +286,6 @@ public class BookAppointmentControl : UserControl
                 }
             };
             _slotButtons.Add(btn);
-            _slotFlow.Controls.Add(btn);
         }
     }
 

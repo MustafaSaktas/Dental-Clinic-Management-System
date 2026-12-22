@@ -170,12 +170,22 @@ public static class ThemeManager
             BackColor = Surface,
             Padding = padding ?? new Padding(16)
         };
+        ApplyPanelBorder(panel);
+        return panel;
+    }
+
+    public static void ApplyPanelBorder(Panel panel)
+    {
+        // Resizing can leave the old right and bottom edges inside the new bounds.
+        panel.ClientSizeChanged += (_, _) => panel.Invalidate();
         panel.Paint += (_, e) =>
         {
+            var size = panel.ClientSize;
+            if (size.Width < 2 || size.Height < 2) return;
+
             using var pen = new Pen(Border, 1);
-            e.Graphics.DrawRectangle(pen, 0, 0, panel.Width - 1, panel.Height - 1);
+            e.Graphics.DrawRectangle(pen, 0, 0, size.Width - 1, size.Height - 1);
         };
-        return panel;
     }
 
     public static Panel CreateKpiCard(string title, out Label valueLabel, Color accentColor, string subtitle = "")

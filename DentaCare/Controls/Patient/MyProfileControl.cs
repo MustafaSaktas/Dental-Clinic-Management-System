@@ -10,6 +10,7 @@ public class MyProfileControl : UserControl
     private readonly TextBox _txtCurrentPass;
     private readonly TextBox _txtNewPass;
     private readonly TextBox _txtConfirmPass;
+    private readonly List<(TextBox Input, Button Toggle)> _passwordFields = [];
     private readonly Action _onProfileUpdated;
 
     public MyProfileControl(Action onProfileUpdated)
@@ -82,7 +83,7 @@ public class MyProfileControl : UserControl
         Controls.Add(layout);
     }
 
-    private static TextBox AddField(Panel parent, string label, ref int y, bool isPassword = false)
+    private TextBox AddField(Panel parent, string label, ref int y, bool isPassword = false)
     {
         parent.Controls.Add(new Label
         {
@@ -98,6 +99,28 @@ public class MyProfileControl : UserControl
         txt.Location = new Point(24, y);
         txt.Width = 340;
         parent.Controls.Add(txt);
+        if (isPassword)
+        {
+            var toggle = ThemeManager.CreateSecondaryButton("Show", 72, txt.Height);
+            toggle.Font = ThemeManager.FontSmall;
+            toggle.AccessibleName = $"Toggle {label} visibility";
+            toggle.Click += (_, _) =>
+            {
+                txt.UseSystemPasswordChar = !txt.UseSystemPasswordChar;
+                toggle.Text = txt.UseSystemPasswordChar ? "Show" : "Hide";
+            };
+            parent.Controls.Add(toggle);
+            _passwordFields.Add((txt, toggle));
+
+            void FitPasswordField()
+            {
+                int width = Math.Min(340, parent.ClientSize.Width - 48);
+                txt.Width = Math.Max(60, width - toggle.Width - 8);
+                toggle.Location = new Point(txt.Right + 8, txt.Top);
+            }
+            parent.Resize += (_, _) => FitPasswordField();
+            FitPasswordField();
+        }
         y += 46;
         return txt;
     }
@@ -110,9 +133,17 @@ public class MyProfileControl : UserControl
         _txtFullName.Text = user.FullName;
         _txtEmail.Text = user.Email;
         _txtPhone.Text = user.Phone;
-        _txtCurrentPass.Clear();
-        _txtNewPass.Clear();
-        _txtConfirmPass.Clear();
+        ClearPasswords();
+    }
+
+    private void ClearPasswords()
+    {
+        foreach (var (input, toggle) in _passwordFields)
+        {
+            input.Clear();
+            input.UseSystemPasswordChar = true;
+            toggle.Text = "Show";
+        }
     }
 
     private void BtnSaveInfo_Click(object? sender, EventArgs e)
@@ -153,10 +184,6 @@ public class MyProfileControl : UserControl
         var res = AppServices.Auth.ChangePassword(SessionManager.CurrentUser.Id, _txtCurrentPass.Text, _txtNewPass.Text);
         NotificationHelper.ShowResult(this, res.Success, res.Message, "Password Updated", "Error");
         if (res.Success)
-        {
-            _txtCurrentPass.Clear();
-            _txtNewPass.Clear();
-            _txtConfirmPass.Clear();
-        }
+            ClearPasswords();
     }
 }

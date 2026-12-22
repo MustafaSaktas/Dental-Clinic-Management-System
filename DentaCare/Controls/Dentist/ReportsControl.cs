@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using DentaCare.Controls.Shared;
 using DentaCare.Helpers;
@@ -147,33 +148,38 @@ public class ReportsControl : UserControl
 
             var sb = new StringBuilder();
             sb.AppendLine("DentaCare Clinic Report");
-            sb.AppendLine($"Dentist,{EscapeCsv(SessionManager.CurrentUser.FullName)}");
-            sb.AppendLine($"Generated At,{DateTime.Now:yyyy-MM-dd HH:mm}");
+            sb.AppendLine(CsvRow("Dentist", SessionManager.CurrentUser.FullName));
+            sb.AppendLine(CsvRow("Generated At", DateTime.Now.ToString("yyyy-MM-dd HH:mm")));
             sb.AppendLine();
 
             sb.AppendLine("SUMMARY");
-            sb.AppendLine("Metric,Value");
-            sb.AppendLine($"Total Appointments,{totalAppts}");
-            sb.AppendLine($"Total Treatments,{totalTreatments}");
-            sb.AppendLine($"Completion Rate,{rate:0}%");
+            sb.AppendLine(CsvRow("Metric", "Value"));
+            sb.AppendLine(CsvRow("Total Appointments", totalAppts.ToString()));
+            sb.AppendLine(CsvRow("Total Treatments", totalTreatments.ToString()));
+            sb.AppendLine(CsvRow("Completion Rate", $"{rate:0}%"));
             sb.AppendLine();
 
             sb.AppendLine("APPOINTMENTS BY STATUS");
-            sb.AppendLine("Status,Count");
+            sb.AppendLine(CsvRow("Status", "Count"));
             foreach (var s in statusStats)
-                sb.AppendLine($"{EscapeCsv(s.Label)},{s.Value}");
+                sb.AppendLine(CsvRow(s.Label, s.Value.ToString()));
             sb.AppendLine();
 
             sb.AppendLine("TREATMENTS BY PROCEDURE");
-            sb.AppendLine("Procedure,Count");
+            sb.AppendLine(CsvRow("Procedure", "Count"));
             foreach (var t in treatmentStats)
-                sb.AppendLine($"{EscapeCsv(t.Label)},{t.Value}");
+                sb.AppendLine(CsvRow(t.Label, t.Value.ToString()));
             sb.AppendLine();
 
             sb.AppendLine("APPOINTMENT DETAILS");
-            sb.AppendLine("ID,Date & Time,Patient,Phone,Reason,Status");
+            sb.AppendLine(CsvRow("ID", "Date & Time", "Patient", "Phone", "Reason", "Status"));
             foreach (var a in appointments)
-                sb.AppendLine($"{a.Id},{EscapeCsv(a.TimeDisplay)},{EscapeCsv(a.PatientName)},{EscapeCsv(a.PatientPhone)},{EscapeCsv(a.Reason)},{a.Status}");
+            {
+                // A text prefix avoids Excel dropping leading zeros without using a formula.
+                string phone = a.PatientPhone?.Trim() ?? "";
+                if (phone.StartsWith('0')) phone = "'" + phone;
+                sb.AppendLine(CsvRow(a.Id.ToString(), a.TimeDisplay, a.PatientName, phone, a.Reason, a.Status.ToString()));
+            }
 
             // UTF-8 with BOM so Microsoft Excel renders Turkish/special characters properly
             File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -185,10 +191,20 @@ public class ReportsControl : UserControl
         }
     }
 
-    private static string EscapeCsv(string value)
+    private static string CsvRow(params string[] fields)
+    {
+        string separator = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
+        return string.Join(separator, fields.Select(value => EscapeCsv(value, separator)));
+    }
+
+    private static string EscapeCsv(string value, string separator)
     {
         if (string.IsNullOrEmpty(value)) return "";
-        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
+        // CSV quoting alone does not prevent Excel from evaluating formulas.
+        string trimmed = value.TrimStart();
+        if (trimmed.Length > 0 && trimmed[0] is '=' or '+' or '-' or '@')
+            value = "'" + value;
+        if (value.Contains(separator) || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
             return $"\"{value.Replace("\"", "\"\"")}\"";
         return value;
     }

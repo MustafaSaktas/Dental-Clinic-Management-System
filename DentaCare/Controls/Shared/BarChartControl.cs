@@ -7,8 +7,10 @@ namespace DentaCare.Controls.Shared;
 /// <summary>
 /// Lightweight GDI+ bar chart control with zero external NuGet dependencies.
 /// </summary>
-public class BarChartControl : Control
+public class BarChartControl : ScrollableControl
 {
+    private const int PaddingLeft = 42;
+    private const int PaddingRight = 24;
     private IReadOnlyList<ChartDataPoint> _data = [];
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -20,6 +22,7 @@ public class BarChartControl : Control
     public BarChartControl()
     {
         DoubleBuffered = true;
+        AutoScroll = true;
         BackColor = ThemeManager.Surface;
         ResizeRedraw = true;
     }
@@ -27,6 +30,12 @@ public class BarChartControl : Control
     public void SetData(IReadOnlyList<ChartDataPoint> data)
     {
         _data = data;
+        // Keep the full labels readable when the chart is narrow.
+        int labelWidth = data.Count == 0 ? 0 : data.Max(point =>
+            TextRenderer.MeasureText(point.Label, ThemeManager.FontSmall).Width);
+        AutoScrollMinSize = data.Count == 0 ? Size.Empty
+            : new Size(PaddingLeft + PaddingRight + (labelWidth + 8) * data.Count, 0);
+        AutoScrollPosition = Point.Empty;
         Invalidate();
     }
 
@@ -40,10 +49,9 @@ public class BarChartControl : Control
         using (var borderPen = new Pen(ThemeManager.Border, 1))
             g.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
 
-        int paddingLeft = 42;
-        int paddingRight = 24;
+        int paddingLeft = PaddingLeft + AutoScrollPosition.X;
         int paddingTop = string.IsNullOrEmpty(ChartTitle) ? 20 : 48;
-        int paddingBottom = 42;
+        int paddingBottom = Math.Max(42, ThemeManager.FontSmall.Height + 20);
 
         if (!string.IsNullOrEmpty(ChartTitle))
         {
@@ -51,8 +59,8 @@ public class BarChartControl : Control
             g.DrawString(ChartTitle, ThemeManager.FontSubheading, titleBrush, 18, 16);
         }
 
-        int chartWidth = Math.Max(10, Width - paddingLeft - paddingRight);
-        int chartHeight = Math.Max(10, Height - paddingTop - paddingBottom);
+        int chartWidth = Math.Max(ClientSize.Width, AutoScrollMinSize.Width) - PaddingLeft - PaddingRight;
+        int chartHeight = Math.Max(10, ClientSize.Height - paddingTop - paddingBottom);
 
         if (_data.Count == 0)
         {
@@ -63,7 +71,9 @@ public class BarChartControl : Control
         }
 
         int maxVal = Math.Max(1, _data.Max(d => d.Value));
-        int gridLines = Math.Min(4, Math.Max(2, maxVal));
+        int step = (int)Math.Ceiling(maxVal / 4.0);
+        int gridLines = (int)Math.Ceiling(maxVal / (double)step);
+        long axisMax = (long)gridLines * step;
 
         using var gridPen = new Pen(ColorTranslator.FromHtml("#E2E8F0"), 1);
         using var axisBrush = new SolidBrush(ThemeManager.TextMuted);
@@ -74,7 +84,7 @@ public class BarChartControl : Control
             float y = paddingTop + chartHeight - (ratio * chartHeight);
             g.DrawLine(gridPen, paddingLeft, y, paddingLeft + chartWidth, y);
 
-            int labelVal = (int)Math.Round(ratio * maxVal);
+            long labelVal = (long)i * step;
             var size = g.MeasureString(labelVal.ToString(), ThemeManager.FontSmall);
             g.DrawString(labelVal.ToString(), ThemeManager.FontSmall, axisBrush, paddingLeft - size.Width - 6, y - size.Height / 2);
         }
@@ -91,7 +101,7 @@ public class BarChartControl : Control
         {
             var point = _data[i];
             float centerX = paddingLeft + slotWidth * i + slotWidth / 2f;
-            float barHeight = (point.Value / (float)maxVal) * chartHeight;
+            float barHeight = (point.Value / (float)axisMax) * chartHeight;
             float x = centerX - barWidth / 2f;
             float y = paddingTop + chartHeight - barHeight;
 
@@ -103,9 +113,8 @@ public class BarChartControl : Control
             g.DrawString(point.Value.ToString(), ThemeManager.FontSmall, valueBrush,
                 new RectangleF(x - 10, Math.Max(paddingTop - 16, y - 18), barWidth + 20, 16), centerFormat);
 
-            string shortLabel = point.Label.Length > 14 ? point.Label[..12] + "…" : point.Label;
-            g.DrawString(shortLabel, ThemeManager.FontSmall, labelBrush,
-                new RectangleF(centerX - slotWidth / 2f, paddingTop + chartHeight + 8, slotWidth, 28), centerFormat);
+            g.DrawString(point.Label, ThemeManager.FontSmall, labelBrush,
+                new RectangleF(centerX - slotWidth / 2f, paddingTop + chartHeight + 8, slotWidth, paddingBottom - 8), centerFormat);
         }
     }
 }
