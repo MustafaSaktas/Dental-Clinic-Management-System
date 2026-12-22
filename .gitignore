@@ -293,6 +293,12 @@ ServiceFabricBackup/
 *.ldf
 *.ndf
 
+# SQLite runtime files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
 # Business Intelligence projects
 *.rdl.data
 *.bim.layout

@@ -1,0 +1,140 @@
+using DentaCare.Helpers;
+using DentaCare.Models;
+using DentaCare.Repositories;
+using DentaCare.Services.Interfaces;
+using Microsoft.Data.Sqlite;
+
+namespace DentaCare.Services;
+
+public class AuthService(UserRepository users) : IAuthService
+{
+    private const string DatabaseError = "Unable to access account data. Please try again.";
+    private const string InvalidLogin = "Invalid username or password.";
+
+    public bool IsUsernameAvailable(string username)
+    {
+        return ValidationHelper.IsValidUsername(username) && users.IsUsernameAvailable(username);
+    }
+
+    public ServiceResult<User> Login(string username, string password)
+    {
+        SessionManager.Clear();
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            return ServiceResult<User>.Fail(InvalidLogin);
+
+        try
+        {
+            var user = users.GetByUsername(username);
+            if (user is null || !user.IsActive || !PasswordHelper.VerifyPassword(password, user.PasswordHash))
+                return ServiceResult<User>.Fail(InvalidLogin);
+
+            return StartSession(user, "Login successful.");
+        }
+        catch (SqliteException)
+        {
+            return ServiceResult<User>.Fail(DatabaseError);
+        }
+    }
+
+    public ServiceResult<User> RegisterPatient(string username, string password, string fullName, string email, string phone)
+    {
+        if (!ValidationHelper.IsValidUsername(username))
+            return ServiceResult<User>.Fail("Use 3-20 letters, numbers, dots, underscores or hyphens.");
+        if (!ValidationHelper.IsValidPassword(password))
+            return ServiceResult<User>.Fail(ValidationHelper.PasswordError);
+        if (ProfileError(fullName, email, phone) is string error)
+            return ServiceResult<User>.Fail(error);
+
+        var patient = new User
+        {
+            Username = username.Trim(),
+            FullName = fullName.Trim(),
+            Email = email.Trim(),
+            Phone = phone?.Trim() ?? "",
+            Role = UserRole.Patient,
+            IsActive = true
+        };
+
+        try
+        {
+            patient.Id = users.Add(patient, password);
+            return ServiceResult<User>.Ok(patient, "Account created successfully. You can now sign in.");
+        }
+        catch (SqliteException ex) when (ex.SqliteExtendedErrorCode == 2067)
+        {
+            // The unique constraint also covers simultaneous registrations.
+            return ServiceResult<User>.Fail("This username is already taken. Please choose another one.");
+        }
+        catch (SqliteException)
+        {
+            return ServiceResult<User>.Fail(DatabaseError);
+        }
+    }
+
+    public ServiceResult<User> UpdateProfile(int userId, string fullName, string email, string phone)
+    {
+        if (SessionManager.CurrentUser?.Id != userId)
+            return ServiceResult<User>.Fail("Please sign in to your own account.");
+        if (ProfileError(fullName, email, phone) is string error)
+            return ServiceResult<User>.Fail(error);
+
+        try
+        {
+            if (!users.UpdateProfile(userId, fullName, email, phone ?? ""))
+                return ServiceResult<User>.Fail("Unable to update this account.");
+
+            var user = users.GetById(userId);
+            if (user is null || !user.IsActive)
+                return ServiceResult<User>.Fail("Account unavailable.");
+
+            return StartSession(user, "Profile updated successfully.");
+        }
+        catch (SqliteException)
+        {
+            return ServiceResult<User>.Fail(DatabaseError);
+        }
+    }
+
+    private static string? ProfileError(string fullName, string email, string phone)
+    {
+        if (!ValidationHelper.IsValidFullName(fullName)) return ValidationHelper.NameError;
+        if (!ValidationHelper.IsValidEmail(email)) return "Please enter a valid email address.";
+        if (!ValidationHelper.IsValidPhone(phone)) return ValidationHelper.PhoneError;
+        return null;
+    }
+
+    public ServiceResult ChangePassword(int userId, string currentPassword, string newPassword)
+    {
+        if (SessionManager.CurrentUser?.Id != userId)
+            return ServiceResult.Fail("Please sign in to your own account.");
+        if (string.IsNullOrWhiteSpace(currentPassword))
+            return ServiceResult.Fail("Enter your current password.");
+        if (!ValidationHelper.IsValidPassword(newPassword))
+            return ServiceResult.Fail(ValidationHelper.PasswordError);
+
+        try
+        {
+            var user = users.GetById(userId);
+            if (user is null || !user.IsActive || !PasswordHelper.VerifyPassword(currentPassword, user.PasswordHash))
+                return ServiceResult.Fail("Current password is incorrect.");
+
+            return users.UpdatePassword(userId, user.PasswordHash, newPassword)
+                ? ServiceResult.Ok("Password updated successfully.")
+                : ServiceResult.Fail("Unable to change password. Please try again.");
+        }
+        catch (SqliteException)
+        {
+            return ServiceResult.Fail(DatabaseError);
+        }
+    }
+
+    private static ServiceResult<User> StartSession(User user, string message)
+    {
+        // Keep the stored hash out of the session and form results.
+        user.PasswordHash = string.Empty;
+        SessionManager.SetCurrentUser(user);
+        return ServiceResult<User>.Ok(user, message);
+    }
+
+    public void Logout() => SessionManager.Clear();
+}
