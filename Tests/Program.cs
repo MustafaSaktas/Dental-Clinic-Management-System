@@ -12,7 +12,7 @@ internal static class Program
                 Environment.SetEnvironmentVariable(key, Guid.NewGuid().ToString());
 
             foreach (string suite in new[] { "Setup", "PatientUI", "Validation", "Appointments",
-                         "Registration", "Reports", "Resize", "Integration", "Reopen", "Localization" })
+                         "Registration", "Reports", "Resize", "Integration", "Reopen", "Localization", "Security" })
             {
                 Console.WriteLine(suite);
                 using var process = Process.Start(Environment.ProcessPath, suite);
@@ -24,6 +24,7 @@ internal static class Program
 
         switch (args[0])
         {
+            case "Security": SecurityTests.Run(); break;
             case "Localization": LocalizationTests.Run(); break;
             case "Setup": SetupTests.Run(); break;
             case "PatientUI": PatientUITests.Run(); break;

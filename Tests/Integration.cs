@@ -119,6 +119,19 @@ static class IntegrationTests
             }
             Check(a.CompleteAppointment(visit, d).Success && Read(visit).Status == AppointmentStatus.Completed, "appointment complete");
             Check(!a.CompleteAppointment(visit, d).Success && !a.RejectAppointment(visit, d).Success, "appointment terminal");
+            Check(!Treatments.SaveTreatment(d, -1, "Test", "", "").Success, "invalid appointment id");
+            Login(other);
+            Check(!Save(visit, e, "foreign") && !Save(visit, d, "foreign"), "foreign create denied");
+            Login(doc);
+            const string literal = "O'Neil \"İşlem\"; --";
+            var notes = new string('ğ', 8192) + " 🦷";
+            var written = Treatments.SaveTreatment(d, visit, literal, "Üst sağ 12", notes);
+            var stored = Treatments.GetTreatmentByAppointment(visit);
+            Check(written.Success && stored.ProcedureName == literal && stored.ToothNumber == "Üst sağ 12" &&
+                stored.Notes == notes && Reports.GetTreatmentBreakdown(d).Single().Label == literal, "literal clinical text");
+            Check(Treatments.DeleteTreatment(stored.Id, d).Success, "remove isolated text fixture");
+            Check(a.GetPatientsForDentist(d, literal).Count == 0 &&
+                a.GetPatientsForDentist(d, "Çağla").Any(), "literal patient search");
             Check(Save(visit, d, "Test"), "treatment create");
             var t = Treatments.GetTreatmentByAppointment(visit);
             Check(t.PatientName == name && t.AppointmentId == visit && Read(visit).HasTreatment, "treatment read");
@@ -157,6 +170,9 @@ static class IntegrationTests
                 try
                 {
                     Export.Write(d, csv);
+                    var contents = File.ReadAllText(csv);
+                    Check(new[] { pw, next, hash, users.GetById(p).PasswordHash }.All(s => !contents.Contains(s)),
+                        "credentials excluded " + culture);
                     Check(File.ReadAllBytes(csv).Take(3).SequenceEqual(new byte[] { 239, 187, 191 }), "reports BOM " + culture);
                     using var parser = new Microsoft.VisualBasic.FileIO.TextFieldParser(csv);
                     parser.SetDelimiters(culture == "tr-TR" ? ";" : ",");
