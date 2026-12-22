@@ -191,7 +191,8 @@ public class AppointmentRepository
                     OR
                     (u.Role = 'Dentist' AND u.Id = s.DentistId AND (
                         ($target IN ('Confirmed', 'Rejected') AND Appointments.Status = 'Pending')
-                        OR ($target = 'Completed' AND Appointments.Status = 'Confirmed')
+                        OR ($target = 'Completed' AND Appointments.Status = 'Confirmed'
+                            AND replace(s.SlotStart, ' ', 'T') <= $now)
                     ))
                 )
             )
@@ -199,6 +200,7 @@ public class AppointmentRepository
         command.Parameters.AddWithValue("$id", appointmentId);
         command.Parameters.AddWithValue("$user", userId);
         command.Parameters.AddWithValue("$target", target.ToString());
+        command.Parameters.AddWithValue("$now", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture));
         return command.ExecuteNonQuery() == 1;
     }
 }

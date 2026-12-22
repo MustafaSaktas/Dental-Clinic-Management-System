@@ -50,6 +50,8 @@ public class TreatmentService(TreatmentRepository treatments, AppointmentReposit
                 return ServiceResult<Treatment>.Fail("Appointment not found or access denied.");
             if (appointment.Status != AppointmentStatus.Completed)
                 return ServiceResult<Treatment>.Fail("Treatments require a completed appointment.");
+            if (appointment.SlotStart > DateTime.Now)
+                return ServiceResult<Treatment>.Fail("Treatment cannot be saved before the appointment starts.");
 
             var treatment = new Treatment
             {

@@ -88,6 +88,7 @@ public class TreatmentRepository
             JOIN Availability s ON s.Id = a.SlotId
             JOIN Users d ON d.Id = s.DentistId
             WHERE a.Id = $appointment AND a.Status = 'Completed'
+              AND replace(s.SlotStart, ' ', 'T') <= $now
               AND d.Id = $dentist AND d.Role = 'Dentist' AND d.IsActive = 1
             ON CONFLICT(AppointmentId) DO UPDATE SET
                 ProcedureName = excluded.ProcedureName,

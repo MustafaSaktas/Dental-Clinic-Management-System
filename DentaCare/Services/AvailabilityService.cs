@@ -30,8 +30,8 @@ public class AvailabilityService(AvailabilityRepository slots) : IAvailabilitySe
             return ServiceResult<Availability>.Fail(AccessError);
         if (slotEnd <= slotStart)
             return ServiceResult<Availability>.Fail("End time must be after start time.");
-        if (slotStart < DateTime.Now)
-            return ServiceResult<Availability>.Fail("Cannot create a slot in the past.");
+        if (slotStart <= DateTime.Now)
+            return ServiceResult<Availability>.Fail("The slot must start in the future.");
 
         try
         {

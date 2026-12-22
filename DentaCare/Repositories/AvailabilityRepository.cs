@@ -56,6 +56,9 @@ public class AvailabilityRepository
 
     public int? AddSlot(int dentistId, DateTime start, DateTime end)
     {
+        if (start <= DateTime.Now || end <= start)
+            return null;
+
         using var connection = createConnection();
         connection.Open();
         using var command = connection.CreateCommand();

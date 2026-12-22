@@ -101,6 +101,15 @@ public class AppointmentService(AppointmentRepository appointments) : IAppointme
 
         try
         {
+            if (target == AppointmentStatus.Completed)
+            {
+                var appointment = appointments.GetById(id, userId, role);
+                if (appointment?.Status != AppointmentStatus.Confirmed)
+                    return ServiceResult.Fail("Only confirmed appointments can be completed.");
+                if (appointment.SlotStart > DateTime.Now)
+                    return ServiceResult.Fail("This appointment cannot be completed before its scheduled start time.");
+            }
+
             return appointments.ChangeStatus(id, userId, target)
                 ? ServiceResult.Ok(message)
                 : ServiceResult.Fail("Appointment not found or this status change is not allowed.");
