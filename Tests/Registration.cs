@@ -46,6 +46,31 @@ static class RegistrationTests
             Check(status.Text.Contains("TEST.USER1") && status.Text.Contains("TEST.USER2"), "suggestions");
             user.Text = "new.test"; Check(create.Enabled && status.Text.Contains("available"), "available enabled");
             Box("FullName").Text = "Örnek Hasta"; Box("Email").Text = "sample@example.invalid";
+            var error = Field<Label>(f, "_lblError");
+            foreach (string invalid in new[] { "", new string(' ', 8), pw[..4], pw[..7] })
+            {
+                pass.Text = confirm.Text = invalid;
+                create.PerformClick();
+                var result = Auth.RegisterPatient(user.Text, invalid, "Test User", "user@example.org", "");
+                Check(!result.Success && result.Message == "Password must be at least 8 characters long." &&
+                    error.Text == result.Message && f.Visible && users.GetByUsername(user.Text) == null,
+                    "registration UI and service reject invalid password");
+            }
+            var language = asm.GetType("DentaCare.Helpers.Language");
+            using (var login = new DentaCare.Forms.Auth.LoginForm())
+            {
+                login.Show();
+                var options = login.Controls.Find("languageSelector", true).Single().Controls.OfType<Button>();
+                foreach (string code in new[] { "TR", "ENG" })
+                {
+                    options.Single(x => x.Text == code).PerformClick();
+                    language.GetMethod("Apply").Invoke(null, new object[] { f });
+                    string expected = code == "TR" ? "Şifre en az 8 karakter uzunluğunda olmalıdır."
+                        : "Password must be at least 8 characters long.";
+                    Check(error.Text == expected && pass.Text == pw[..7] && confirm.Text == pass.Text &&
+                        user.Text == "new.test" && create.Enabled, "registration language " + code);
+                }
+            }
             pass.Text = pw; confirm.Text = pw + "!";
             int clicks = 0; create.Click += (_, _) => clicks++;
             b.PerformClick(); Check(!pass.UseSystemPasswordChar && confirm.UseSystemPasswordChar && b.Text == "Hide", "show first");
@@ -65,9 +90,10 @@ static class RegistrationTests
                 Check(b.Top == pass.Top && c.Top == confirm.Top && b.Height == pass.Height && c.Height == confirm.Height && b.Right == user.Right && c.Right == user.Right && pass.Right < b.Left && confirm.Right < c.Left && c.Bottom < create.Top && f.ClientRectangle.Contains(c.Bounds), "alignment " + width);
                 if (width == 480) { using var pic = new Bitmap(width, 620); f.DrawToBitmap(pic, f.ClientRectangle); pic.Save(Path.Combine(AppContext.BaseDirectory, "form.png")); }
             }
-            pass.Text = confirm.Text = pw;
+            pass.Text = confirm.Text = pw[..8];
             create.PerformClick();
             Check(f.RegisteredUsername == "new.test" && users.GetByUsername("new.test") != null, "create matched");
+            Check(Auth.Login("new.test", pw[..8]).Success, "eight character registration");
             using var reopened = new DentaCare.Forms.Auth.RegisterForm();
             Check(new[] { "_txtPassword", "_txtConfirm" }.All(n => Field<TextBox>(reopened, n).UseSystemPasswordChar && Field<TextBox>(reopened, n).Text == ""), "reopen");
         }

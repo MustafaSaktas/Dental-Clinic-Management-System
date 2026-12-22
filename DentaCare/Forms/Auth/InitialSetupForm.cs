@@ -96,7 +96,7 @@ internal sealed class InitialSetupForm : Form
         foreach (var field in fields)
         {
             string password = field.Password.Text;
-            if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+            if (!ValidationHelper.IsValidPassword(password))
             {
                 Language.Bind(error, () => Language.Format("Enter at least 8 characters for {0}.", field.Username));
                 field.Password.Focus();

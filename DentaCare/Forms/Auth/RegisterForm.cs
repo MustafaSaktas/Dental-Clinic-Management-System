@@ -254,7 +254,7 @@ public class RegisterForm : Form
             }
             if (!ValidationHelper.IsValidPassword(password))
             {
-                Language.Set(_lblError, "Password must be at least 4 characters.");
+                Language.Set(_lblError, ValidationHelper.PasswordError);
                 _txtPassword.Focus();
                 return;
             }

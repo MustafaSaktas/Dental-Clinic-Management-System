@@ -4,6 +4,8 @@ namespace DentaCare.Helpers;
 
 public static partial class ValidationHelper
 {
+    public const int MinimumPasswordLength = 8;
+    public static readonly string PasswordError = $"Password must be at least {MinimumPasswordLength} characters long.";
     public const string PhoneError = "Enter a valid phone (e.g. 0555 123 4567) or leave it blank.";
     public const string NameError = "Use at least 3 characters, with letters and no digits.";
 
@@ -26,7 +28,7 @@ public static partial class ValidationHelper
         !string.IsNullOrWhiteSpace(username) && UsernameRegex().IsMatch(username.Trim());
 
     public static bool IsValidPassword(string password) =>
-        !string.IsNullOrWhiteSpace(password) && password.Length >= 4;
+        !string.IsNullOrWhiteSpace(password) && password.Length >= MinimumPasswordLength;
 
     public static bool IsValidPhone(string phone)
     {

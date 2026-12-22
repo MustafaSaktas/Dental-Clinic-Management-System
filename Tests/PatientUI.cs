@@ -76,6 +76,25 @@ static class PatientUITests
             }
             toggles[0].PerformClick(); profile.RefreshData(); Check(fields.All(x => x.UseSystemPasswordChar), "refresh resets");
             Capture(profile, "profile");
+            var update = fields[0].Parent.Controls.OfType<Button>().Single(x => x.Text == "Update Password");
+            fields[0].Text = pw;
+            foreach (int length in new[] { 4, 7 })
+            {
+                fields[1].Text = fields[2].Text = pw[..length];
+                update.PerformClick();
+                Check(fields[0].Text == pw && Auth.Login("test.user", pw).Success,
+                    "profile rejects short password " + length);
+            }
+            fields[1].Text = pw[..8];
+            fields[2].Text = pw[..9];
+            update.PerformClick();
+            Check(fields[0].Text == pw && Auth.Login("test.user", pw).Success, "profile mismatch retains password");
+            fields[2].Text = fields[1].Text;
+            toggles[1].PerformClick();
+            update.PerformClick();
+            Check(fields.All(x => x.UseSystemPasswordChar && x.Text == "") &&
+                toggles.All(x => x.Text == "Show") && Auth.Login("test.user", pw[..8]).Success,
+                "profile eight character update clears and masks");
             Login("aysenuratmaca");
             using var reports = new ReportsControl(); Display(reports); reports.RefreshData(); Capture(reports, "reports");
             using var chart = new BarChartControl { ChartTitle = "Treatments by Procedure" };

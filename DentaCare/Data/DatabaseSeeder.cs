@@ -67,7 +67,7 @@ internal class DatabaseSeeder(Func<SqliteConnection> createConnection)
                 if (passwords is null)
                     continue;
                 if (!passwords.TryGetValue(dentist.Username, out var password) ||
-                    string.IsNullOrWhiteSpace(password) || password.Length < 8)
+                    !ValidationHelper.IsValidPassword(password))
                     throw new SetupException(Language.Format("Enter at least 8 characters for {0}.", dentist.Username));
 
                 userId = InsertDentist(command, dentist, password);

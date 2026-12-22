@@ -10,7 +10,6 @@ public class AuthService(UserRepository users) : IAuthService
 {
     private const string DatabaseError = "Unable to access account data. Please try again.";
     private const string InvalidLogin = "Invalid username or password.";
-    private const string InvalidPassword = "Password must contain at least 4 characters and cannot be blank.";
 
     public bool IsUsernameAvailable(string username)
     {
@@ -42,7 +41,7 @@ public class AuthService(UserRepository users) : IAuthService
         if (!ValidationHelper.IsValidUsername(username))
             return ServiceResult<User>.Fail("Use 3-20 letters, numbers, dots, underscores or hyphens.");
         if (!ValidationHelper.IsValidPassword(password))
-            return ServiceResult<User>.Fail(InvalidPassword);
+            return ServiceResult<User>.Fail(ValidationHelper.PasswordError);
         if (ProfileError(fullName, email, phone) is string error)
             return ServiceResult<User>.Fail(error);
 
@@ -111,7 +110,7 @@ public class AuthService(UserRepository users) : IAuthService
         if (string.IsNullOrWhiteSpace(currentPassword))
             return ServiceResult.Fail("Enter your current password.");
         if (!ValidationHelper.IsValidPassword(newPassword))
-            return ServiceResult.Fail(InvalidPassword);
+            return ServiceResult.Fail(ValidationHelper.PasswordError);
 
         try
         {

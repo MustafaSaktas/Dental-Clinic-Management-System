@@ -189,7 +189,7 @@ public class MyProfileControl : UserControl
         }
         if (!ValidationHelper.IsValidPassword(_txtNewPass.Text))
         {
-            NotificationHelper.ShowWarning(this, "New password must be at least 4 characters.", "Validation");
+            NotificationHelper.ShowWarning(this, ValidationHelper.PasswordError, "Validation");
             return;
         }
         if (_txtNewPass.Text != _txtConfirmPass.Text)

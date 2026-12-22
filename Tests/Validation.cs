@@ -50,7 +50,8 @@ static class ValidationTests
             foreach (var s in new[] { "", "  ", "noemail", "a@b", "a..x@b.com", "a@b..com", "a@-b.com", "a.@b.com", "a@b.c d", "a@b.c@d.com" }) Check(!Auth.UpdateProfile(p, name, s, good).Success, "bad email " + s);
             Check(ValidationHelper.IsValidEmail("a+b@test.example.com"), "valid email");
             Check(!Auth.ChangePassword(p, " ", pw).Success && !Auth.ChangePassword(p, "wrong", pw).Success, "current");
-            Check(!Auth.ChangePassword(p, pw, "     ").Success && ValidationHelper.IsValidPassword("1234"), "policy");
+            Check(!Auth.ChangePassword(p, pw, new string(' ', 8)).Success &&
+                !ValidationHelper.IsValidPassword(new string('a', 4)), "policy");
             using (var profile = new MyProfileControl(() => { }))
             {
                 Display(profile); profile.RefreshData();
@@ -119,7 +120,32 @@ static class ValidationTests
             Check(Treatments.SaveTreatment(d, id, "Procedure", "Upper left", sql).Success && Treatments.GetTreatmentByAppointment(id).Notes == sql, "area notes");
             Check(Treatments.SaveTreatment(d, id, "Procedure", "", "").Success, "optional fields");
             Login("test.user"); Check(Save(good) && users.GetById(p).Phone == good, "recovery");
+            CheckLegacyPasswords(users, "test.user");
+            CheckLegacyPasswords(users, "aysenuratmaca");
         }
         finally { File.Delete(path); }
+    }
+
+    static void CheckLegacyPasswords(UserRepository users, string username)
+    {
+        var account = users.GetByUsername(username);
+        for (int length = 4; length <= 7; length++)
+        {
+            // Simulate a pre-policy hash in the temporary database only.
+            string old = Guid.NewGuid().ToString("N")[..length];
+            int id = account.Id;
+            if (!users.UpdatePassword(id, users.GetById(id).PasswordHash, old))
+                throw new Exception("legacy fixture");
+            string hash = users.GetById(id).PasswordHash;
+            string label = $"{account.Role} legacy length {length}";
+            Check(Auth.Login(username, old).Success && users.GetById(id).PasswordHash == hash, label + " login");
+            foreach (int size in new[] { 4, 7 })
+                Check(!Auth.ChangePassword(id, old, new string('a', size)).Success &&
+                    users.GetById(id).PasswordHash == hash, label + " reject length " + size);
+            string next = new string('a', 8);
+            Check(Auth.Login(username, old).Success && Auth.ChangePassword(id, old, next).Success &&
+                !Auth.Login(username, old).Success && Auth.Login(username, next).Success, label + " upgrade");
+            Auth.Logout();
+        }
     }
 }

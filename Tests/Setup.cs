@@ -36,6 +36,11 @@ static class SetupTests
                 int Add(string name, UserRole role, bool active = true) => users.Add(new User { Username = name, FullName = "Test Name", Email = "x@example.invalid", Role = role, IsActive = active }, Pw());
                 if (scenario == "ui")
                 {
+                    pw[ka] = Pw()[..8];
+                    bool shortRejected = false;
+                    try { Complete(new() { { ka, pw[ka] }, { ay, Pw()[..7] } }); }
+                    catch (TargetInvocationException ex) { shortRejected = ex.InnerException.Message.Contains("8 characters"); }
+                    Check(shortRejected && Count("Users") == 0, "setup short password rolls back");
                     Check(Missing() == 2 && Count("Users") == 0, "empty");
                     int patient = Add("synthetic", UserRole.Patient);
                     var patientHash = users.GetById(patient).PasswordHash;
@@ -70,6 +75,7 @@ static class SetupTests
                     }
                     Check(!Dialog(true) && Count("Users") == 1 && Missing() == 2 && (long)Sql("pragma user_version") == 0, "cancel");
                     Check(Dialog(false) && Missing() == 0 && Count("Users") == 3 && Count("DentistProfiles") == 2, "created");
+                    Check(AppServices.Auth.Login(ka, pw[ka]).Success, "setup eight character sign-in");
                     var k = users.GetByUsername(ka); var a = users.GetByUsername(ay);
                     var docs = new DentistRepository(factory);
                     Check(k.Id != 1 && k.FullName == "Kaan Kuyucak" && a.FullName == "Ayşe Nur Atmaca" && k.Phone == "" && a.Phone == "" && k.Email == ka + "@example.com" && a.Email == ay + "@example.com" && docs.GetById(a.Id).Specialty == "Orthodontics" && docs.GetById(k.Id).Specialty == "General Dentistry", "names Turkish and profiles");
