@@ -71,7 +71,7 @@ public class LoginForm : Form
 
         var lblFooter = new Label
         {
-            Text = "Demo Mode (Mock Data) • Ready for SQLite",
+            Text = "Local SQLite database",
             Font = ThemeManager.FontSmall,
             ForeColor = ColorTranslator.FromHtml("#94A3B8"),
             Dock = DockStyle.Bottom,
@@ -185,39 +185,16 @@ public class LoginForm : Form
             }
         };
 
-        // Demo quick-fill section
-        var demoBox = new Panel
+        var accountInfo = new Label
         {
             Location = new Point(62, 442),
             Size = new Size(400, 68),
-            BackColor = ThemeManager.Background
-        };
-        demoBox.Paint += (_, e) =>
-        {
-            using var pen = new Pen(ThemeManager.Border, 1);
-            e.Graphics.DrawRectangle(pen, 0, 0, demoBox.Width - 1, demoBox.Height - 1);
-        };
-
-        var lblDemo = new Label
-        {
-            Text = "Quick demo login (password: 1234):",
-            Font = ThemeManager.FontSmall,
+            BackColor = ThemeManager.Background,
             ForeColor = ThemeManager.TextMuted,
-            Location = new Point(12, 8),
-            AutoSize = true
+            Font = ThemeManager.FontSmall,
+            Padding = new Padding(12, 8, 12, 8),
+            Text = "New patients can register above. Dentists should sign in with their clinic account."
         };
-
-        var btnDemoPatient = ThemeManager.CreateSecondaryButton("Patient Demo", 120, 28);
-        btnDemoPatient.Font = ThemeManager.FontSmall;
-        btnDemoPatient.Location = new Point(12, 30);
-        btnDemoPatient.Click += (_, _) => { _txtUsername.Text = "patient"; _txtPassword.Text = "1234"; };
-
-        var btnDemoDentist = ThemeManager.CreateSecondaryButton("Dentist Demo", 120, 28);
-        btnDemoDentist.Font = ThemeManager.FontSmall;
-        btnDemoDentist.Location = new Point(142, 30);
-        btnDemoDentist.Click += (_, _) => { _txtUsername.Text = "dr.ayse"; _txtPassword.Text = "1234"; };
-
-        demoBox.Controls.AddRange([lblDemo, btnDemoPatient, btnDemoDentist]);
 
         formPanel.Controls.AddRange([
             lblWelcome, lblSub,
@@ -225,7 +202,7 @@ public class LoginForm : Form
             lblPass, _txtPassword,
             _chkShowPassword, _lblError,
             btnLogin, lblNoAccount, lnkRegister,
-            demoBox
+            accountInfo
         ]);
 
         Controls.Add(formPanel);
@@ -253,7 +230,8 @@ public class LoginForm : Form
                 return;
             }
 
-            Hide();
+            _txtPassword.Clear();
+            _chkShowPassword.Checked = false;
             Form nextForm = result.Data.Role == UserRole.Dentist
                 ? new DentistMainForm()
                 : new PatientMainForm();
@@ -262,6 +240,7 @@ public class LoginForm : Form
             {
                 if (SessionManager.IsLoggedIn)
                 {
+                    AppServices.Auth.Logout();
                     Close();
                 }
                 else
@@ -271,11 +250,14 @@ public class LoginForm : Form
                     _txtUsername.Focus();
                 }
             };
+            Hide();
             nextForm.Show();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _lblError.Text = $"Login error: {ex.Message}";
+            AppServices.Auth.Logout();
+            Show();
+            _lblError.Text = "Unable to open your account. Please try again.";
         }
     }
 }

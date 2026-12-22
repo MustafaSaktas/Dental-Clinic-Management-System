@@ -14,28 +14,17 @@ public class TreatmentService(TreatmentRepository treatments, AppointmentReposit
     private static bool IsCurrentUser(int id, UserRole role) =>
         SessionManager.CurrentUser is { IsActive: true } user && user.Id == id && user.Role == role;
 
-    public IReadOnlyList<Treatment> GetPatientTreatments(int patientId) =>
-        GetHistory(patientId, UserRole.Patient);
+    public IReadOnlyList<Treatment> GetPatientTreatments(int patientId)
+    {
+        // The dentist's patient panel shows only treatments by that dentist.
+        if (SessionManager.CurrentUser is { IsActive: true, Role: UserRole.Dentist } dentist)
+            return treatments.GetForDentist(dentist.Id, patientId);
+
+        return IsCurrentUser(patientId, UserRole.Patient) ? treatments.GetForPatient(patientId) : [];
+    }
 
     public IReadOnlyList<Treatment> GetDentistTreatments(int dentistId) =>
-        GetHistory(dentistId, UserRole.Dentist);
-
-    private IReadOnlyList<Treatment> GetHistory(int userId, UserRole role)
-    {
-        if (!IsCurrentUser(userId, role))
-            return [];
-
-        try
-        {
-            return role == UserRole.Patient
-                ? treatments.GetForPatient(userId)
-                : treatments.GetForDentist(userId);
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
-    }
+        IsCurrentUser(dentistId, UserRole.Dentist) ? treatments.GetForDentist(dentistId) : [];
 
     public Treatment? GetTreatmentByAppointment(int appointmentId)
     {
@@ -43,14 +32,7 @@ public class TreatmentService(TreatmentRepository treatments, AppointmentReposit
         if (user is null || !user.IsActive)
             return null;
 
-        try
-        {
-            return treatments.GetByAppointment(appointmentId, user.Id, user.Role);
-        }
-        catch (SqliteException)
-        {
-            return null;
-        }
+        return treatments.GetByAppointment(appointmentId, user.Id, user.Role);
     }
 
     public ServiceResult<Treatment> SaveTreatment(int dentistId, int appointmentId, string procedureName,

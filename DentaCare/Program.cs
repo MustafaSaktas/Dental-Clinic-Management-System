@@ -1,7 +1,9 @@
 using DentaCare.Data;
 using DentaCare.Forms.Auth;
 using DentaCare.Helpers;
-using DentaCare.Services.Mock;
+using DentaCare.Repositories;
+using DentaCare.Services;
+using Microsoft.Data.Sqlite;
 
 namespace DentaCare;
 
@@ -11,19 +13,19 @@ internal static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) =>
+        {
+            string message = e.Exception is SqliteException or IOException or UnauthorizedAccessException
+                ? "Cannot read local data. Check database access and try again."
+                : "The operation could not be completed. Please try again.";
+            MessageBox.Show(message, "DentaCare", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        };
 
         try
         {
-            DatabaseInitializer.Initialize();
-
-            var seeder = new DatabaseSeeder(Database.CreateConnection);
-            var missing = seeder.GetMissingDentists();
-            if (missing.Count > 0)
-            {
-                using var setup = new InitialSetupForm(seeder, missing);
-                if (setup.ShowDialog() != DialogResult.OK)
-                    return;
-            }
+            if (!InitializeServices(Database.CreateConnection))
+                return;
         }
         catch (DatabaseSeeder.SetupException ex)
         {
@@ -32,7 +34,7 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError(ex.ToString());
+            System.Diagnostics.Trace.TraceError($"Startup failed: {ex.GetType().Name}");
             MessageBox.Show(
                 "DentaCare could not prepare its local database. Check your disk space and folder permissions, then restart the application. If the problem continues, contact support.",
                 "DentaCare - Startup Error",
@@ -41,26 +43,33 @@ internal static class Program
             return;
         }
 
-        // Register services.
-        // BACKEND TEAM: Replace these Mock* instances with your SQLite-backed
-        // implementations of IAuthService, IDentistService, IAvailabilityService,
-        // IAppointmentService, ITreatmentService, and IReportService.
-        var mockStore = new MockDataStore();
-        var authService = new MockAuthService(mockStore);
-        var dentistService = new MockDentistService(mockStore);
-        var availabilityService = new MockAvailabilityService(mockStore);
-        var appointmentService = new MockAppointmentService(mockStore);
-        var treatmentService = new MockTreatmentService(mockStore);
-        var reportService = new MockReportService(appointmentService, treatmentService);
+        Application.Run(new LoginForm());
+    }
+
+    internal static bool InitializeServices(Func<SqliteConnection> createConnection)
+    {
+        DatabaseInitializer.Initialize(createConnection);
+
+        var seeder = new DatabaseSeeder(createConnection);
+        var missing = seeder.GetMissingDentists();
+        if (missing.Count > 0)
+        {
+            using var setup = new InitialSetupForm(seeder, missing);
+            if (setup.ShowDialog() != DialogResult.OK)
+                return false;
+        }
+
+        var appointments = new AppointmentRepository(createConnection);
+        var appointmentService = new AppointmentService(appointments);
+        var treatmentService = new TreatmentService(new TreatmentRepository(createConnection), appointments);
 
         AppServices.Configure(
-            authService,
-            dentistService,
-            availabilityService,
+            new AuthService(new UserRepository(createConnection)),
+            new DentistService(new DentistRepository(createConnection)),
+            new AvailabilityService(new AvailabilityRepository(createConnection)),
             appointmentService,
             treatmentService,
-            reportService);
-
-        Application.Run(new LoginForm());
+            new ReportService(appointmentService, treatmentService));
+        return true;
     }
 }

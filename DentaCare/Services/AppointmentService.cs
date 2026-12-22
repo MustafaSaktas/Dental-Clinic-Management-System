@@ -19,14 +19,7 @@ public class AppointmentService(AppointmentRepository appointments) : IAppointme
         if (!IsCurrentUser(patientId, UserRole.Patient))
             return [];
 
-        try
-        {
-            return appointments.GetForPatient(patientId, statusFilter);
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
+        return appointments.GetForPatient(patientId, statusFilter);
     }
 
     public IReadOnlyList<Appointment> GetDentistAppointments(int dentistId, AppointmentStatus? statusFilter = null)
@@ -34,14 +27,7 @@ public class AppointmentService(AppointmentRepository appointments) : IAppointme
         if (!IsCurrentUser(dentistId, UserRole.Dentist))
             return [];
 
-        try
-        {
-            return appointments.GetForDentist(dentistId, statusFilter);
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
+        return appointments.GetForDentist(dentistId, statusFilter);
     }
 
     public IReadOnlyList<PatientOverview> GetPatientsForDentist(int dentistId, string? search = null)
@@ -49,20 +35,13 @@ public class AppointmentService(AppointmentRepository appointments) : IAppointme
         if (!IsCurrentUser(dentistId, UserRole.Dentist))
             return [];
 
-        try
-        {
-            string term = search?.Trim() ?? "";
-            return appointments.GetPatients(dentistId)
-                .Where(p => p.FullName.Contains(term, StringComparison.OrdinalIgnoreCase)
-                         || p.Email.Contains(term, StringComparison.OrdinalIgnoreCase)
-                         || p.Phone.Contains(term, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(p => p.FullName)
-                .ToList();
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
+        string term = search?.Trim() ?? "";
+        return appointments.GetPatients(dentistId)
+            .Where(p => p.FullName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                     || p.Email.Contains(term, StringComparison.OrdinalIgnoreCase)
+                     || p.Phone.Contains(term, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.FullName)
+            .ToList();
     }
 
     public ServiceResult<Appointment> BookAppointment(int patientId, int slotId, string reason) =>

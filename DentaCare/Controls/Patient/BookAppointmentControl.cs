@@ -179,6 +179,8 @@ public class BookAppointmentControl : UserControl
 
             if (_cmbDentist.Items.Count > 0)
                 _cmbDentist.SelectedIndex = 0;
+            else
+                ShowMessage("No dentists are available yet. Please contact the clinic.", isError: false);
 
             _dtpDate.Value = DateTime.Today.AddDays(1);
         }
@@ -278,9 +280,9 @@ public class BookAppointmentControl : UserControl
             _onBooked();
             NotificationHelper.ShowSuccess(this, result.Message, "Booking Submitted");
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            ShowMessage($"Error: {ex.Message}", isError: true);
+            ShowMessage("Unable to refresh booking details. Check My Appointments before retrying.", isError: true);
         }
     }
 

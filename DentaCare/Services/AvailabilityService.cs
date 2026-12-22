@@ -13,15 +13,7 @@ public class AvailabilityService(AvailabilityRepository slots) : IAvailabilitySe
 
     public IReadOnlyList<Availability> GetSlotsForDentist(int dentistId, DateTime? date = null)
     {
-        try
-        {
-            return slots.GetSlots(dentistId, date);
-        }
-        catch (SqliteException ex)
-        {
-            System.Diagnostics.Trace.TraceError($"Schedule lookup failed. SQLite error {ex.SqliteErrorCode}.");
-            return [];
-        }
+        return slots.GetSlots(dentistId, date);
     }
 
     public IReadOnlyList<Availability> GetAvailableSlots(int dentistId, DateTime date)

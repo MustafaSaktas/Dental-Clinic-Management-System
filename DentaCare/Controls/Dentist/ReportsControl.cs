@@ -179,9 +179,9 @@ public class ReportsControl : UserControl
             File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             NotificationHelper.ShowSuccess(this, $"Report exported to {Path.GetFileName(sfd.FileName)}", "Export Complete");
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            NotificationHelper.ShowError(this, $"Could not export report: {ex.Message}", "Export Failed");
+            NotificationHelper.ShowError(this, "Check database access and the selected folder.", "Export Failed");
         }
     }
 

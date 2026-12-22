@@ -72,7 +72,19 @@ public class RegisterForm : Form
         };
         Controls.Add(_lblUsernameStatus);
         y += 14;
-        _txtUsername.TextChanged += (_, _) => CheckUsernameAvailability();
+        _txtUsername.TextChanged += (_, _) =>
+        {
+            try
+            {
+                CheckUsernameAvailability();
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
+            {
+                _lblUsernameStatus.ForeColor = ThemeManager.Danger;
+                _lblUsernameStatus.Text = "Cannot check username. Please try again.";
+                SetCreateButtonEnabled(false);
+            }
+        };
 
         _txtEmail = AddLabeledField("Email Address *", ref y, x, w);
         _txtPhone = AddLabeledField("Phone Number", ref y, x, w);
@@ -246,9 +258,9 @@ public class RegisterForm : Form
             Close();
             NotificationHelper.ShowSuccess(Owner, result.Message, "Account Created");
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _lblError.Text = $"Registration error: {ex.Message}";
+            _lblError.Text = "Unable to register. Check database access and try again.";
         }
     }
 }

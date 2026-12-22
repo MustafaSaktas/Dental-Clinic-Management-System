@@ -221,18 +221,15 @@ public class TreatmentManagementControl : UserControl
         if (_cmbAppointment.SelectedIndex < 0 || _cmbAppointment.SelectedIndex >= _completedAppointments.Count) return;
 
         var appt = _completedAppointments[_cmbAppointment.SelectedIndex];
+        _txtProcedure.Clear();
+        _txtTooth.Clear();
+        _txtNotes.Clear();
         var existing = AppServices.Treatments.GetTreatmentByAppointment(appt.Id);
         if (existing is not null)
         {
             _txtProcedure.Text = existing.ProcedureName;
             _txtTooth.Text = existing.ToothNumber;
             _txtNotes.Text = existing.Notes;
-        }
-        else
-        {
-            _txtProcedure.Clear();
-            _txtTooth.Clear();
-            _txtNotes.Clear();
         }
     }
 

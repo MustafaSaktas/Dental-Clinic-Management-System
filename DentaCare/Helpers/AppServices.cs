@@ -4,8 +4,6 @@ namespace DentaCare.Helpers;
 
 /// <summary>
 /// Central service container used by all Forms and UserControls.
-/// Backend developer only needs to swap Mock* implementations in Program.cs
-/// with real SQLite-backed services implementing these same interfaces.
 /// </summary>
 public static class AppServices
 {

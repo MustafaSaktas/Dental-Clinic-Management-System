@@ -14,14 +14,7 @@ public class AuthService(UserRepository users) : IAuthService
 
     public bool IsUsernameAvailable(string username)
     {
-        try
-        {
-            return ValidationHelper.IsValidUsername(username) && users.IsUsernameAvailable(username);
-        }
-        catch (SqliteException)
-        {
-            return false;
-        }
+        return ValidationHelper.IsValidUsername(username) && users.IsUsernameAvailable(username);
     }
 
     public ServiceResult<User> Login(string username, string password)

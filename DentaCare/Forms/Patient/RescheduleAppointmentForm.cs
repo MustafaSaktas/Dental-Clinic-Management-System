@@ -207,8 +207,8 @@ public class RescheduleAppointmentForm : Form
 
         if (!result.Success)
         {
-            _lblError.Text = result.Message;
             LoadAvailableSlots();
+            _lblError.Text = result.Message;
             return;
         }
 

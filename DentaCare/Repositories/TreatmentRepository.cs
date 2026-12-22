@@ -24,9 +24,11 @@ public class TreatmentRepository
 
     public IReadOnlyList<Treatment> GetForPatient(int patientId) => Read(patientId, UserRole.Patient);
 
-    public IReadOnlyList<Treatment> GetForDentist(int dentistId) => Read(dentistId, UserRole.Dentist);
+    public IReadOnlyList<Treatment> GetForDentist(int dentistId, int? patientId = null) =>
+        Read(dentistId, UserRole.Dentist, patientId: patientId);
 
-    private List<Treatment> Read(int userId, UserRole role, int? id = null, int? appointmentId = null)
+    private List<Treatment> Read(int userId, UserRole role, int? id = null, int? appointmentId = null,
+        int? patientId = null)
     {
         using var connection = createConnection();
         connection.Open();
@@ -43,12 +45,14 @@ public class TreatmentRepository
                 OR ($role = 'Dentist' AND d.Id = $user AND d.IsActive = 1))
               AND ($id IS NULL OR t.Id = $id)
               AND ($appointment IS NULL OR a.Id = $appointment)
+              AND ($patient IS NULL OR p.Id = $patient)
             ORDER BY replace(s.SlotStart, ' ', 'T') DESC
             """;
         command.Parameters.AddWithValue("$user", userId);
         command.Parameters.AddWithValue("$role", role.ToString());
         command.Parameters.AddWithValue("$id", (object?)id ?? DBNull.Value);
         command.Parameters.AddWithValue("$appointment", (object?)appointmentId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$patient", (object?)patientId ?? DBNull.Value);
 
         using var reader = command.ExecuteReader();
         var results = new List<Treatment>();
